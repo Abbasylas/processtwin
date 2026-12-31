@@ -44,6 +44,7 @@ export async function sendEmail(message: {
     html: `<div style="font:16px/1.5 sans-serif;max-width:480px;color:#1c1f1d">
 <p>${escapeHtml(text)}</p>
 <p><a href="${escapeHtml(action.url)}" style="color:#1f5c42">${escapeHtml(action.label)}</a></p>
+<p style="font-size:13px;color:#5b625e;word-break:break-all">If the link does not open, copy this address into the browser on the computer running ProcessTwin:<br>${escapeHtml(action.url)}</p>
 </div>`,
   });
 }
