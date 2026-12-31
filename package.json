@@ -12,16 +12,14 @@
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "auth:schema": "npx auth@1.7.32 generate --config lib/auth.ts --output db/auth-schema.ts -y",
+    "auth:schema": "pnpm dlx auth@1.7.32 generate --config lib/auth.ts --output db/auth-schema.ts -y",
     "test:e2e": "playwright test"
   },
   "dependencies": {
     "@dagrejs/dagre": "^1.1.8",
     "@fontsource-variable/inter": "^5.2.0",
     "@fontsource-variable/source-serif-4": "^6.0.3",
-    "@hookform/resolvers": "^5.2.2",
     "@next/env": "^16.5.3",
-    "@radix-ui/react-slot": "^1.2.3",
     "@tanstack/react-table": "^8.21.3",
     "@xyflow/react": "^12.12.1",
     "better-auth": "^1.7.32",
@@ -36,9 +34,7 @@
     "radix-ui": "^1.10.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-hook-form": "^7.70.0",
     "react-is": "^19.3.1",
-    "react-resizable-panels": "^4.28.2",
     "recharts": "^3.7.0",
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
@@ -54,11 +50,7 @@
     "@types/react-dom": "^19.0.0",
     "drizzle-kit": "^0.31.11",
     "tailwindcss": "^4.1.0",
-    "tsx": "^4.23.18",
     "typescript": "^5.9.0",
     "vitest": "4.0.18"
-  },
-  "overrides": {
-    "vite": "7.3.1"
   }
 }

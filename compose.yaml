@@ -1,4 +1,4 @@
-# Local services only; the Next.js app runs on the host with `npm run dev`.
+# Local services only; the Next.js app runs on the host with `pnpm dev`.
 name: processtwin
 
 services:

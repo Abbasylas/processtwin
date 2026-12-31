@@ -16,6 +16,19 @@ Password resets and invitations arrive in the local inbox at http://localhost:80
 
 `pnpm db:down` stops the containers and keeps your data.
 
+## Five-minute demo
+
+Create a new account first, so the examples are untouched. Keep the mail inbox open in a second tab.
+
+1. **Projects.** Open **Support surge**: one specialist handles simple and complex requests.
+2. **Process.** Select "Resolve simple request" on the map to show its time and who does it. Edits save by themselves.
+3. **Run simulation.** Keep the default values and run. With one specialist, 87 requests finish and 70 are still waiting. Drag the slider to watch the queue build.
+4. **Scenarios.** The answer is at the top: a second specialist finishes 72 more and cuts the average wait from 117.9 to 2.5 minutes, for $200.85 more. Change "Two specialists" to 3 and press **Compare options** to test a third.
+5. **Clinic registration, Reports.** An extra receptionist makes no real difference, but a second reviewer does. Print the report or save it as a PDF.
+6. **Team.** Invite someone as a Viewer, open the invitation from the inbox in a private window, and show that they can look but not change anything.
+
+The same random seed always gives the same figures.
+
 ## Checks
 
 - `pnpm typecheck`
