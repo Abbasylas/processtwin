@@ -1,0 +1,44 @@
+# Local services only; the Next.js app runs on the host with `npm run dev`.
+name: processtwin
+
+services:
+  db:
+    image: postgres:19
+    container_name: processtwin-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set it in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set it in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Since Postgres 18 the data lives in a versioned subfolder, so mount the parent, not /data.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the temporary server used during first-time setup only listens on a socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - processtwin
+
+  mail:
+    image: axllent/mailpit:latest
+    container_name: processtwin-mail
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${SMTP_PORT:-1025}:1025"
+    networks:
+      - processtwin
+
+volumes:
+  db-data:
+    name: processtwin-db-data
+
+networks:
+  processtwin:
+    name: processtwin

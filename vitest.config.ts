@@ -1,0 +1,27 @@
+import { loadEnvConfig } from "@next/env";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+
+loadEnvConfig(process.cwd());
+
+const alias = { "@": fileURLToPath(new URL(".", import.meta.url)) };
+export default defineConfig({
+  test: {
+    projects: [
+      {
+        resolve: { alias },
+        test: { name: "unit", include: ["lib/**/*.test.ts"] },
+      },
+      {
+        resolve: { alias },
+        test: {
+          name: "database",
+          include: ["tests/**/*.test.ts"],
+          globalSetup: "tests/setup.ts",
+          // Point the app's own database module at the test database.
+          env: { DATABASE_URL: process.env.TEST_DATABASE_URL ?? "" },
+        },
+      },
+    ],
+  },
+});

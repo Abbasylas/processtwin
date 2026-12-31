@@ -59,7 +59,7 @@ export type Project = {
   description: string;
   updated: string;
   status: "Active" | "Draft";
-  color: string;
+  color?: string;
   graph: Graph;
   demo?: {
     question: string;
