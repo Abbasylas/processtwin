@@ -24,6 +24,9 @@ export async function openSupport(page: Page) {
   await expect(page.getByRole("navigation", { name: "Project" })).toBeVisible();
 }
 
+export const openDetails = (page: Page) =>
+  page.getByRole("button", { name: "Details" }).click();
+
 /** Reads the newest message for an address from the local inbox. */
 export async function linkFromEmail(address: string, pattern: RegExp) {
   const inbox = "http://127.0.0.1:" + (process.env.MAIL_UI_PORT ?? "8025");

@@ -13,7 +13,7 @@ export default defineConfig({
   use: { baseURL, channel: "msedge", trace: "retain-on-failure" },
   // Uses the last `npm run build`, and the test database instead of yours.
   webServer: {
-    command: "npm run start -- -p 3100",
+    command: "pnpm start -p 3100",
     url: baseURL,
     reuseExistingServer: false,
     env: {

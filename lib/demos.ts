@@ -18,10 +18,10 @@ function route(source: string, target: string, weight?: number) {
 export function createDecisionDemos() {
   const support: Project = {
     id: "demo-v2-support",
-    name: "Support surge — choose the right staffing",
+    name: "Support surge",
     industry: "Customer support",
     description:
-      "A shared specialist team handles simple and complex requests. Test whether a second specialist reduces the backlog.",
+      "A shared specialist team handles simple and complex requests. Would a second specialist clear the backlog?",
     status: "Active",
     color: "lavender",
     updated: created,
@@ -48,7 +48,7 @@ export function createDecisionDemos() {
           id: "waiting",
           kind: "queue",
           label: "Await a specialist",
-          x: 270,
+          x: 225,
           y: 160,
           duration: 0,
         },
@@ -56,7 +56,7 @@ export function createDecisionDemos() {
           id: "classify",
           kind: "decision",
           label: "Request complexity",
-          x: 540,
+          x: 450,
           y: 160,
           duration: 0,
         },
@@ -64,7 +64,7 @@ export function createDecisionDemos() {
           id: "simple",
           kind: "activity",
           label: "Resolve simple request",
-          x: 810,
+          x: 675,
           y: 60,
           duration: 4,
           resourceId: "specialists",
@@ -73,7 +73,7 @@ export function createDecisionDemos() {
           id: "complex",
           kind: "activity",
           label: "Investigate complex request",
-          x: 810,
+          x: 675,
           y: 260,
           duration: 10,
           resourceId: "specialists",
@@ -82,7 +82,7 @@ export function createDecisionDemos() {
           id: "resolved",
           kind: "exit",
           label: "Customer gets a resolution",
-          x: 1080,
+          x: 900,
           y: 160,
           duration: 0,
         },
@@ -108,7 +108,7 @@ export function createDecisionDemos() {
   };
   const packing: Project = {
     id: "demo-v2-packing",
-    name: "Parcel packing — catch the hidden stockout",
+    name: "Parcel packing",
     industry: "Warehousing",
     description:
       "Orders stop when boxes run out, even while packers are available. Compare 40 boxes with enough stock for the shift.",
@@ -153,7 +153,7 @@ export function createDecisionDemos() {
           id: "queue",
           kind: "queue",
           label: "Orders awaiting packaging",
-          x: 270,
+          x: 225,
           y: 100,
           duration: 0,
         },
@@ -161,7 +161,7 @@ export function createDecisionDemos() {
           id: "pack",
           kind: "activity",
           label: "Pack with one box",
-          x: 540,
+          x: 450,
           y: 100,
           duration: 2,
           resourceId: "packer",
@@ -172,7 +172,7 @@ export function createDecisionDemos() {
           id: "label",
           kind: "activity",
           label: "Print shipping label",
-          x: 810,
+          x: 675,
           y: 100,
           duration: 0.5,
           resourceId: "printer",
@@ -181,7 +181,7 @@ export function createDecisionDemos() {
           id: "ship",
           kind: "exit",
           label: "Parcel dispatched",
-          x: 1080,
+          x: 900,
           y: 100,
           duration: 0,
         },
@@ -194,7 +194,7 @@ export function createDecisionDemos() {
       ],
     },
     demo: {
-      question: "Is the shipping queue caused by staffing or missing boxes?",
+      question: "Is the queue caused by staffing or by missing boxes?",
       change:
         "Keep the same packer and label station. Change initial shipping-box stock from 40 to 180.",
       takeaway:
@@ -205,7 +205,7 @@ export function createDecisionDemos() {
   };
   const clinic: Project = {
     id: "demo-v2-clinic",
-    name: "Clinic registration — find the real bottleneck",
+    name: "Clinic registration",
     industry: "Healthcare administration",
     description:
       "A fast check-in desk feeds a slower insurance-review step. Compare adding another receptionist with adding review capacity.",
@@ -242,7 +242,7 @@ export function createDecisionDemos() {
           id: "checkin",
           kind: "activity",
           label: "Check registration details",
-          x: 270,
+          x: 225,
           y: 100,
           duration: 2,
           resourceId: "reception",
@@ -251,7 +251,7 @@ export function createDecisionDemos() {
           id: "reviewqueue",
           kind: "queue",
           label: "Wait for insurance review",
-          x: 540,
+          x: 450,
           y: 100,
           duration: 0,
         },
@@ -259,7 +259,7 @@ export function createDecisionDemos() {
           id: "review",
           kind: "activity",
           label: "Verify insurance coverage",
-          x: 810,
+          x: 675,
           y: 100,
           duration: 6,
           resourceId: "reviewers",
@@ -268,7 +268,7 @@ export function createDecisionDemos() {
           id: "ready",
           kind: "exit",
           label: "Administration complete",
-          x: 1080,
+          x: 900,
           y: 100,
           duration: 0,
         },
@@ -281,7 +281,7 @@ export function createDecisionDemos() {
       ],
     },
     demo: {
-      question: "Which role actually needs more capacity?",
+      question: "Which role needs more people?",
       change:
         "Compare the baseline, an extra receptionist, and a second insurance reviewer.",
       takeaway:
@@ -295,7 +295,7 @@ export function createDecisionDemos() {
     {
       id: "demo-v2-support-baseline",
       projectId: support.id,
-      name: "Support baseline · 1 specialist",
+      name: "One specialist",
       resourceId: "specialists",
       capacity: 1,
       interval: 3,
@@ -303,7 +303,7 @@ export function createDecisionDemos() {
     {
       id: "demo-v2-support-extra",
       projectId: support.id,
-      name: "Support alternative · 2 specialists",
+      name: "Two specialists",
       resourceId: "specialists",
       capacity: 2,
       interval: 3,
@@ -311,7 +311,7 @@ export function createDecisionDemos() {
     {
       id: "demo-v2-packing-baseline",
       projectId: packing.id,
-      name: "Packing baseline · 40 boxes",
+      name: "40 boxes",
       resourceId: "boxes",
       capacity: 40,
       interval: 3,
@@ -319,7 +319,7 @@ export function createDecisionDemos() {
     {
       id: "demo-v2-packing-stock",
       projectId: packing.id,
-      name: "Packing alternative · 180 boxes",
+      name: "180 boxes",
       resourceId: "boxes",
       capacity: 180,
       interval: 3,
@@ -327,7 +327,7 @@ export function createDecisionDemos() {
     {
       id: "demo-v2-clinic-baseline",
       projectId: clinic.id,
-      name: "Clinic baseline · 1 reviewer",
+      name: "One reviewer",
       resourceId: "reviewers",
       capacity: 1,
       interval: 3,
@@ -335,7 +335,7 @@ export function createDecisionDemos() {
     {
       id: "demo-v2-clinic-reception",
       projectId: clinic.id,
-      name: "Clinic alternative · extra receptionist",
+      name: "Extra receptionist",
       resourceId: "reception",
       capacity: 3,
       interval: 3,
@@ -343,7 +343,7 @@ export function createDecisionDemos() {
     {
       id: "demo-v2-clinic-review",
       projectId: clinic.id,
-      name: "Clinic alternative · 2 reviewers",
+      name: "Two reviewers",
       resourceId: "reviewers",
       capacity: 2,
       interval: 3,
@@ -380,7 +380,7 @@ export function createDecisionDemos() {
         id: "simulation",
         kind: "simulation",
         label: "Test packing with current stock",
-        x: 270,
+        x: 225,
         y: 100,
         duration: 0,
       },
@@ -388,7 +388,7 @@ export function createDecisionDemos() {
         id: "report",
         kind: "report",
         label: "Save the packing outcome",
-        x: 540,
+        x: 450,
         y: 100,
         duration: 0,
       },
@@ -402,7 +402,7 @@ export function createDecisionDemos() {
     {
       id: "demo-v2-support-monitor",
       projectId: support.id,
-      name: "Support backlog · monitor wait above 10 min",
+      name: "Warn when the wait passes 10 minutes",
       trigger: "Simulation completed",
       enabled: true,
       graph: monitor,
@@ -410,7 +410,7 @@ export function createDecisionDemos() {
     {
       id: "demo-v2-stock-review",
       projectId: packing.id,
-      name: "Packing stockout · run and save evidence",
+      name: "Run and save a report",
       trigger: "Manual",
       enabled: false,
       graph: stockReport,

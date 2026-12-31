@@ -3,6 +3,7 @@ import {
   fillSignUp,
   linkFromEmail,
   newEmail,
+  openDetails,
   openSupport,
   password,
   signUp,
@@ -32,6 +33,9 @@ test("a forgotten password can be replaced by email", async ({ page }) => {
   await signUp(page, email);
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Reset your password" }),
+  ).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByText("Check your email")).toBeVisible();
@@ -69,6 +73,7 @@ test("an invited viewer can look but not change", async ({ page, browser }) => {
   await expect(guest.getByRole("complementary")).toContainText("Viewer");
   await expect(guest.getByRole("button", { name: "New project" })).toHaveCount(0);
   await openSupport(guest);
+  await openDetails(guest);
   await expect(guest.getByLabel("Name", { exact: true })).toBeDisabled();
   await expect(guest.getByRole("button", { name: "Run simulation" })).toHaveCount(0);
 

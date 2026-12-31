@@ -18,7 +18,7 @@ function outcome(
   return {
     runId: run.id,
     scenarioId: scenario?.id,
-    name: scenario?.name ?? "Current project configuration",
+    name: scenario?.name ?? "Current plan",
     config: { ...run.config },
     resources: structuredClone(project.resources),
     completed: run.completed,
@@ -53,7 +53,7 @@ export function createComparisonReport(
   }
   return {
     id: uid(),
-    name: project.name + " — scenario comparison",
+    name: project.name + ": options compared",
     runId: baseline.id,
     created: new Date().toISOString(),
     comparison: {

@@ -1,6 +1,7 @@
 "use client";
 import { downloadRun, money, shortDate } from "@/lib/format";
 import type { Report, Run } from "@/lib/model";
+import { describeRun } from "@/lib/verdict";
 import { Button } from "./ui/button";
 
 export function RunReport({
@@ -18,6 +19,7 @@ export function RunReport({
       <p className="muted">
         {organization}, {shortDate(report.created)}
       </p>
+      <p className="answer">{describeRun(run)}</p>
       <h3>What was tested</h3>
       <p>
         {run.config.minutes} minutes with one arrival every{" "}
@@ -25,13 +27,8 @@ export function RunReport({
       </p>
       <h3>What happened</h3>
       <p>
-        {run.completed} were completed at a cost of {money(run.cost)}. The
-        average wait was {run.averageWait.toFixed(1)} minutes, and people and
+        The run cost {money(run.cost)}. The average wait was {run.averageWait.toFixed(1)} minutes, and people and
         equipment were busy {(run.utilization * 100).toFixed(1)}% of the time.
-      </p>
-      <p>
-        Longest queue: {run.bottleneck}. {run.frames.at(-1)?.waiting ?? 0} were
-        still waiting at the end.
       </p>
       <p className="muted">
         These results describe the model, not a guarantee. Check the inputs

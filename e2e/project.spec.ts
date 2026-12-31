@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { newEmail, openSupport, signUp } from "./helpers";
+import { newEmail, openDetails, openSupport, signUp } from "./helpers";
 
 test("edit, run, compare and find it all again after a refresh", async ({
   page,
@@ -16,11 +16,13 @@ test("edit, run, compare and find it all again after a refresh", async ({
     ).toBeVisible();
 
   await openSupport(page);
+  await openDetails(page);
   await page.getByLabel("Name", { exact: true }).fill("Help desk");
   await expect(page.getByText("All changes saved")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Help desk" })).toBeVisible();
 
+  await openDetails(page);
   // Run straight after an edit: the run must use the edited model.
   await page.getByLabel("Name", { exact: true }).fill("Help desk two");
   await page.getByRole("button", { name: "Run simulation" }).click();
@@ -32,6 +34,7 @@ test("edit, run, compare and find it all again after a refresh", async ({
   ).toBeVisible();
 
   await page.getByRole("link", { name: "Scenarios" }).click();
+  await expect(page.getByText(/“Two specialists” finishes/)).toBeVisible();
   const option = page.getByLabel(/^How many/).last();
   await option.fill("3");
   await page.getByRole("button", { name: "Compare options" }).click();
@@ -48,8 +51,10 @@ test("edit, run, compare and find it all again after a refresh", async ({
 test("a stale tab cannot overwrite newer work", async ({ page, context }) => {
   await signUp(page, newEmail("tabs"));
   await openSupport(page);
+  await openDetails(page);
   const other = await context.newPage();
   await other.goto(page.url());
+  await openDetails(other);
   await other.getByLabel("Name", { exact: true }).fill("Newer name");
   await expect(other.getByText("All changes saved")).toBeVisible();
   await page.getByLabel("Name", { exact: true }).fill("Older name");

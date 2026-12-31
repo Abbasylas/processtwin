@@ -5,6 +5,7 @@ import {
   downloadComparison,
   outcomeDifferences,
 } from "@/lib/comparison-report";
+import { comparisonVerdict, describeOption } from "@/lib/verdict";
 import { Button } from "./ui/button";
 
 function signed(value: number, digits = 1) {
@@ -20,7 +21,7 @@ function signedCost(value: number) {
 function unitCost(outcome: ScenarioOutcome) {
   return outcome.completed
     ? money(outcome.cost / outcome.completed)
-    : "No completions";
+    : "None finished";
 }
 
 export function ComparisonReport({
@@ -33,54 +34,31 @@ export function ComparisonReport({
   const comparison = report.comparison;
   if (!comparison) return null;
   const { baseline, scenarios } = comparison;
+  const answer = comparisonVerdict(comparison);
   return (
-    <article className="panel project-card section-gap report-detail comparison-report">
+    <article className="report-detail comparison-report">
+      <p className="muted">
+        {organization}, {shortDate(report.created)}
+      </p>
       <h2>{report.name}</h2>
-      <p>
-        {organization} · {shortDate(report.created)}
-      </p>
-      <h3>Baseline and experiment</h3>
-      <p>
-        The baseline is the saved {comparison.projectName} process at the time
-        of the comparison, with an arrival every {baseline.config.interval}{" "}
-        minutes. Every run uses a {baseline.config.minutes}-minute horizon and
-        seed {baseline.config.seed}. Arrival rates and the selected resource can
-        differ between scenarios, as shown below.
-      </p>
-      <div className="demo-results">
-        <div>
-          <span>Baseline completed</span>
-          <strong>{baseline.completed}</strong>
-          <small>{baseline.averageWait.toFixed(1)} min average wait</small>
-        </div>
-        <div>
-          <span>Baseline cost</span>
-          <strong>{money(baseline.cost)}</strong>
-          <small>{unitCost(baseline)} per completion</small>
-        </div>
-      </div>
-      <h3>Scenario differences</h3>
-      <p>
-        Each change is measured against the baseline. Utilization changes are
-        percentage points.
-      </p>
+      <p className="answer">{answer}</p>
       <div className="table-scroll">
         <table>
           <thead>
             <tr>
               <th>Plan</th>
               <th>Completed</th>
-              <th>Mean wait</th>
-              <th>Utilization</th>
-              <th>Operating cost</th>
-              <th>Cost / completion</th>
-              <th>Waiting at end</th>
+              <th>Average wait</th>
+              <th>Time in use</th>
+              <th>Cost</th>
+              <th>Cost each</th>
+              <th>Left waiting</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td>
-                <strong>Baseline</strong>
+                <strong>Current plan</strong>
               </td>
               <td>{baseline.completed}</td>
               <td>{baseline.averageWait.toFixed(1)} min</td>
@@ -111,7 +89,7 @@ export function ComparisonReport({
                   <td>
                     {(item.utilization * 100).toFixed(1)}%
                     <small className="report-delta">
-                      {signed(difference.utilizationPoints)} pp
+                      {signed(difference.utilizationPoints)} points
                     </small>
                   </td>
                   <td>
@@ -124,7 +102,7 @@ export function ComparisonReport({
                     {unitCost(item)}
                     <small className="report-delta">
                       {difference.costPerCompletion === null
-                        ? "No comparable unit cost"
+                        ? ""
                         : signedCost(difference.costPerCompletion)}
                     </small>
                   </td>
@@ -140,66 +118,55 @@ export function ComparisonReport({
           </tbody>
         </table>
       </div>
-      <h3>What changed and what happened</h3>
+      <h3>What was changed</h3>
       <div className="comparison-findings">
         {scenarios.map((item) => {
-          const difference = outcomeDifferences(baseline, item);
-          const changed = item.resources.filter(
-            (resource) =>
-              baseline.resources.find((original) => original.id === resource.id)
-                ?.capacity !== resource.capacity,
-          );
+          const changed = item.resources.flatMap((resource) => {
+            const before = baseline.resources.find(
+              (original) => original.id === resource.id,
+            )?.capacity;
+            return before === resource.capacity
+              ? []
+              : [resource.name + ": " + (before ?? 0) + " → " + resource.capacity];
+          });
+          if (item.config.interval !== baseline.config.interval)
+            changed.push(
+              "Minutes between arrivals: " +
+                baseline.config.interval +
+                " → " +
+                item.config.interval,
+            );
           return (
             <section key={item.runId}>
               <h4>{item.name}</h4>
-              <p>
-                Arrival interval {baseline.config.interval} →{" "}
-                {item.config.interval} min.{" "}
-                {changed.length
-                  ? changed
-                      .map(
-                        (resource) =>
-                          resource.name +
-                          " " +
-                          (baseline.resources.find(
-                            (original) => original.id === resource.id,
-                          )?.capacity ?? "not present") +
-                          " → " +
-                          resource.capacity,
-                      )
-                      .join(" · ")
-                  : "Resource capacities and starting stock match the baseline."}
+              <p className="muted">
+                {changed.join(", ") || "Same settings as the current plan"}
               </p>
-              <p>
-                Completed output changes by {signed(difference.completed, 0)}{" "}
-                entities and mean wait by {signed(difference.averageWait)}{" "}
-                minutes. Operating cost changes by {signedCost(difference.cost)}
-                . The observed bottleneck is {item.bottleneck}; {item.waiting}{" "}
-                entities remain waiting.
-              </p>
+              {describeOption(baseline, item) !== answer && (
+                <p>{describeOption(baseline, item)}</p>
+              )}
             </section>
           );
         })}
       </div>
-      <h3>How to use this report</h3>
+      <h3>How this was measured</h3>
       <p>
-        Compare output and waiting time with the cost required to achieve them.
-        More capacity can improve throughput while increasing operating cost. A
-        change with similar output may leave the main bottleneck untouched.
-        Average wait covers activities that started; unfinished queues are shown
-        separately. Costs include busy resource time and consumed stock.
+        Each plan ran for {baseline.config.minutes} simulated minutes with
+        random seed {baseline.config.seed}. The current plan had an arrival
+        every {baseline.config.interval} minutes. The average wait counts only
+        work that was started; work never reached is under “Left waiting”. Cost
+        covers busy hours and stock used.
       </p>
-      <p>
-        This report preserves the run results and input settings from this
-        comparison. Later edits to scenarios or the project do not change these
-        saved results. Validate the model assumptions against your operation
-        before acting on them.
+      <p className="muted">
+        This report keeps the figures from the day it was made, even if the
+        project changes later. Check the inputs against your real process before
+        acting on them.
       </p>
       <div className="inline-actions print-hidden">
         <Button variant="outline" onClick={() => downloadComparison(report)}>
-          Export comparison CSV
+          Export CSV
         </Button>
-        <Button onClick={() => window.print()}>Print report / save PDF</Button>
+        <Button onClick={() => window.print()}>Print or save as PDF</Button>
       </div>
     </article>
   );

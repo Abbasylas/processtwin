@@ -1,4 +1,5 @@
 import { RunHistory } from "@/components/run-history";
+import { WaitTrend } from "@/components/wait-trend";
 import { listRuns } from "@/lib/data/runs";
 import { loadProject } from "@/lib/project-page";
 
@@ -6,5 +7,11 @@ export default async function RunsPage({
   params,
 }: PageProps<"/projects/[id]/runs">) {
   const { project, context } = await loadProject((await params).id);
-  return <RunHistory runs={await listRuns(context, project.id)} />;
+  const runs = await listRuns(context, project.id);
+  return (
+    <>
+      {runs.length > 1 && <WaitTrend runs={runs} />}
+      <RunHistory runs={runs} />
+    </>
+  );
 }

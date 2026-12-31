@@ -14,79 +14,60 @@ import {
   type ReactFlowInstance,
 } from "@xyflow/react";
 import { connectNodes, layoutGraph } from "@/lib/graph";
-import { Plus } from "lucide-react";
 import {
   labelFor,
   uid,
   type Graph,
   type NodeKind,
   type Resource,
+  type Step,
 } from "@/lib/model";
 import { useAutosave } from "@/hooks/use-autosave";
 import { saveProjectAction } from "@/lib/actions";
 import type { StoredProject } from "@/lib/data/projects";
 import { Button } from "./ui/button";
+import { ResourceTable } from "./resource-table";
 import { SaveStatus } from "./save-status";
 import { Field } from "./patterns";
 function StepNode({ data, isConnectable }: NodeProps) {
-  const startsFlow = data.kind === "arrival" || data.kind === "trigger";
-  const endsFlow = data.kind === "exit";
+  const label = String(data.label);
   return (
-    <div
-      className={
-        "graph-step" +
-        (startsFlow ? " endpoint-start" : endsFlow ? " endpoint-end" : "")
-      }
-    >
-      {!startsFlow && (
-        <>
-          <Handle
-            type="target"
-            position={Position.Left}
-            isConnectable={isConnectable}
-            aria-label={"Input for " + String(data.label)}
-            title={
-              endsFlow
-                ? "EXIT IN — connect the previous activity here"
-                : "IN — finish a connection here"
-            }
-          />
-          <span className="port-label port-in">IN</span>
-        </>
+    <div className="graph-step" data-kind={String(data.kind)}>
+      {data.kind !== "arrival" && data.kind !== "trigger" && (
+        <Handle
+          type="target"
+          position={Position.Left}
+          isConnectable={isConnectable}
+          aria-label={"Into " + label}
+        />
       )}
-      <small>
-        {startsFlow
-          ? data.kind === "trigger"
-            ? "Trigger · Start"
-            : "Arrival · Start"
-          : endsFlow
-            ? "Exit · Finish"
-            : String(data.kind)}
-      </small>
-      <strong title={String(data.label)}>{String(data.label)}</strong>
-      {!endsFlow && (
-        <>
-          <span className="port-label port-out">OUT</span>
-          <Handle
-            type="source"
-            position={Position.Right}
-            isConnectable={isConnectable}
-            aria-label={"Output for " + String(data.label)}
-            title={
-              startsFlow
-                ? "START OUT — connect this to the next activity"
-                : "OUT — drag or click to start a connection"
-            }
-          />
-        </>
+      <small>{labelFor[data.kind as NodeKind]}</small>
+      <strong title={label}>{label}</strong>
+      {!!data.detail && <span title={String(data.detail)}>{String(data.detail)}</span>}
+      {data.kind !== "exit" && (
+        <Handle
+          type="source"
+          position={Position.Right}
+          isConnectable={isConnectable}
+          aria-label={"Out of " + label}
+        />
       )}
-      {startsFlow && <span className="endpoint-caption">Start here →</span>}
-      {endsFlow && <span className="endpoint-caption">→ Finish here</span>}
     </div>
   );
 }
 
+/** The line under a step's name: how long it takes and who does it. */
+function stepDetail(step: Step, resources: Resource[]) {
+  if (step.kind === "condition")
+    return "More than " + (step.threshold ?? 10) + " min?";
+  if (step.kind !== "activity") return "";
+  const who = resources.find((item) => item.id === step.resourceId)?.name;
+  return step.duration + " min" + (who ? ", " + who : "");
+}
+
 const nodeTypes = { step: StepNode };
+// Below half size the text cannot be read, so long processes scroll instead.
+const fit = { padding: 0.06, minZoom: 0.5, maxZoom: 1 };
 export function GraphEditor({
   graph,
   onChange,
@@ -110,8 +91,7 @@ export function GraphEditor({
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() =>
         canvas.current?.fitView({
-          padding: 0.2,
-          maxZoom: automation ? 1 : 1.4,
+          ...fit,
         }),
       );
     });
@@ -120,15 +100,16 @@ export function GraphEditor({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [automation]);
+  }, []);
   useEffect(() => {
     const frame = requestAnimationFrame(() =>
-      canvas.current?.fitView({ padding: 0.2, maxZoom: automation ? 1 : 1.4 }),
+      canvas.current?.fitView({ ...fit }),
     );
     return () => cancelAnimationFrame(frame);
-  }, [graph.steps.length, automation]);
+  }, [graph.steps.length]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [connecting, setConnecting] = useState(false);
   const [connectionMessage, setConnectionMessage] = useState("");
   function connect(source: string, target: string) {
     try {
@@ -148,6 +129,7 @@ export function GraphEditor({
     }
   }
   const step = graph.steps.find((s) => s.id === selected);
+  const routes = graph.connections.filter((c) => c.source === selected);
   const nodes: Node[] = graph.steps.map((s) => ({
     id: s.id,
     type: "step",
@@ -156,27 +138,30 @@ export function GraphEditor({
     measured: { width: 175, height: 84 },
     selected: s.id === selected,
     position: { x: s.x, y: s.y },
-    data: { label: s.label, kind: s.kind },
+    data: {
+      label: s.label,
+      kind: s.kind,
+      detail: stepDetail(s, resources),
+    },
   }));
   const edges: Edge[] = graph.connections.map((c) => ({
     ...c,
     label: automation
       ? c.branch?.toUpperCase()
       : (c.weight ?? 1) !== 1
-        ? "weight " + c.weight
+        ? "×" + c.weight
         : undefined,
     type: "smoothstep",
-    style: { stroke: "var(--brand)", strokeWidth: 3 },
+    style: { stroke: "var(--faint)", strokeWidth: 1.5 },
     markerEnd: {
       type: MarkerType.ArrowClosed,
-      color: "var(--brand)",
+      color: "var(--faint)",
       width: 18,
       height: 18,
     },
     interactionWidth: 28,
     labelStyle: { fill: "var(--text)", fontSize: 11, fontWeight: 700 },
     labelBgStyle: { fill: "var(--surface)", fillOpacity: 1 },
-    animated: automation,
   }));
   const kinds: NodeKind[] = automation
     ? [
@@ -196,7 +181,7 @@ export function GraphEditor({
         <div className="inline-actions">
           <select
             className="input"
-            aria-label="Add node"
+            aria-label="Add a step"
             defaultValue=""
             onChange={(e) => {
               const kind = e.target.value as NodeKind;
@@ -218,7 +203,7 @@ export function GraphEditor({
             }}
           >
             <option value="" disabled>
-              Add node…
+              Add a step…
             </option>
             {kinds.map((k) => (
               <option value={k} key={k}>
@@ -230,11 +215,19 @@ export function GraphEditor({
             variant="outline"
             onClick={() => onChange(layoutGraph(graph))}
           >
-            Auto layout
+            Tidy up
           </Button>
         </div>
-        <span className="muted">Connect OUT to IN</span>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-expanded={connecting}
+          onClick={() => setConnecting(!connecting)}
+        >
+          Connect steps by name
+        </Button>
       </div>
+      {connecting && (
       <form
         className="connection-builder"
         onSubmit={(event) => {
@@ -242,13 +235,13 @@ export function GraphEditor({
           connect(from, to);
         }}
       >
-        <Field label="From node">
+        <Field label="From">
           <select
             value={from}
             onChange={(event) => setFrom(event.target.value)}
             required
           >
-            <option value="">Choose source…</option>
+            <option value="">Choose a step…</option>
             {graph.steps
               .filter((step) => step.kind !== "exit")
               .map((step) => (
@@ -261,13 +254,13 @@ export function GraphEditor({
         <span className="connection-arrow" aria-hidden="true">
           →
         </span>
-        <Field label="To node">
+        <Field label="To">
           <select
             value={to}
             onChange={(event) => setTo(event.target.value)}
             required
           >
-            <option value="">Choose destination…</option>
+            <option value="">Choose a step…</option>
             {graph.steps
               .filter(
                 (step) => step.kind !== "arrival" && step.kind !== "trigger",
@@ -279,18 +272,12 @@ export function GraphEditor({
               ))}
           </select>
         </Field>
-        <Button type="submit">Add connection</Button>
-        <p className="connection-instructions">
-          Drag between the large ports, click OUT then IN, or use this form.
-          Arrival starts at its OUT port. Exit finishes at its IN
-          port. Arrowheads show the direction. 
-        </p>
-        {connectionMessage && (
-          <p role="status" className="connection-feedback">
-            {connectionMessage}
-          </p>
-        )}
+        <Button type="submit">Connect</Button>
       </form>
+      )}
+      <p role="status" className="connection-feedback">
+        {connectionMessage}
+      </p>
       </>)}
       <div className="graph-shell">
         <div className="graph-canvas" ref={canvasElement}>
@@ -302,14 +289,14 @@ export function GraphEditor({
             edges={edges}
             nodeTypes={nodeTypes}
             fitView
-            fitViewOptions={{ padding: 0.2, maxZoom: automation ? 1 : 1.4 }}
+            fitViewOptions={{ ...fit }}
             minZoom={0.2}
             nodesDraggable={!readOnly}
             nodesConnectable={!readOnly}
             deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
             connectOnClick={!readOnly}
             connectionRadius={35}
-            connectionLineStyle={{ stroke: "var(--brand)", strokeWidth: 3 }}
+            connectionLineStyle={{ stroke: "var(--brand)", strokeWidth: 1.5 }}
             isValidConnection={(connection) => {
               const source = graph.steps.find(
                 (step) => step.id === connection.source,
@@ -330,20 +317,15 @@ export function GraphEditor({
                 )
               );
             }}
-            onConnectStart={(_, connection) =>
+            onConnectEnd={(_, connection) =>
               setConnectionMessage(
-                connection.handleType === "source"
-                  ? "Now choose a IN port. Arrival sends work from OUT; Exit receives work at IN."
-                  : "Now choose a OUT port on the previous node. Exit receives the route at IN.",
+                connection.isValid
+                  ? ""
+                  : "Not connected. Drag from the right edge of one step to the left edge of another.",
               )
             }
-            onConnectEnd={(_, connection) => {
-              if (!connection.isValid)
-                setConnectionMessage(
-                  "Connection not added. Connect OUT to IN. Start from Arrival OUT and finish at Exit IN. If the route is already in the Connections list, it is already connected.",
-                );
-            }}
             onNodeClick={(_, n) => setSelected(n.id)}
+            onPaneClick={() => setSelected(undefined)}
             onNodesChange={(changes) => {
               const edits = changes.filter(
                 (change) =>
@@ -390,22 +372,8 @@ export function GraphEditor({
         <aside className="graph-inspector">
           {step ? (
             <fieldset className="form" disabled={readOnly}>
-              <legend>Node properties</legend>
-              {(step.kind === "arrival" || step.kind === "trigger") && (
-                <p className="endpoint-help">
-                  This is the start of the flow. Connect its OUT port to
-                  the next node’s IN port, or choose this node under From
-                  node in the connection form.
-                </p>
-              )}
-              {step.kind === "exit" && (
-                <p className="endpoint-help">
-                  This is the end of the process. Connect the previous
-                  activity’s OUT port to this node’s IN port, or
-                  choose this node under To node in the connection form.
-                </p>
-              )}
-              <Field label="Label">
+              <legend>{labelFor[step.kind]}</legend>
+              <Field label="Name">
                 <input
                   value={step.label}
                   onChange={(e) =>
@@ -418,11 +386,14 @@ export function GraphEditor({
                   }
                 />
               </Field>
+              {(step.kind === "activity" ||
+                step.kind === "queue" ||
+                step.kind === "condition") && (
               <Field
                 label={
                   step.kind === "condition"
-                    ? "Wait threshold in minutes"
-                    : "Processing time in minutes"
+                    ? "Average wait limit, in minutes"
+                    : "Minutes per item"
                 }
               >
                 <input
@@ -450,7 +421,10 @@ export function GraphEditor({
                   }
                 />
               </Field>
-              <Field label="Assigned resource">
+              )}
+              {(step.kind === "activity" || step.kind === "queue") && (
+                <>
+              <Field label="Who or what does it">
                 <select
                   value={step.resourceId ?? ""}
                   onChange={(e) =>
@@ -464,7 +438,7 @@ export function GraphEditor({
                     })
                   }
                 >
-                  <option value="">Unlimited capacity</option>
+                  <option value="">No limit</option>
                   {resources
                     .filter((r) => r.kind !== "Inventory")
                     .map((r) => (
@@ -474,9 +448,8 @@ export function GraphEditor({
                     ))}
                 </select>
               </Field>
-              {!automation && (
-                <>
-                  <Field label="Consumed inventory">
+              
+                  <Field label="Stock it uses">
                     <select
                       value={step.inventoryId ?? ""}
                       onChange={(e) =>
@@ -504,7 +477,7 @@ export function GraphEditor({
                     </select>
                   </Field>
                   {step.inventoryId && (
-                    <Field label="Units consumed per entity">
+                    <Field label="Units per item">
                       <input
                         type="number"
                         min={1}
@@ -531,13 +504,12 @@ export function GraphEditor({
                   )}
                 </>
               )}
-              {graph.connections
-                .filter((c) => c.source === step.id)
-                .map((c) => (
+              {routes.length > 1 &&
+                routes.map((c) => (
                   <Field
                     key={c.id}
                     label={
-                      "Route to " +
+                      (automation ? "Route to " : "Share going to ") +
                       graph.steps.find((s) => s.id === c.target)?.label
                     }
                   >
@@ -598,25 +570,20 @@ export function GraphEditor({
                   setSelected(undefined);
                 }}
               >
-                Delete node
+                Delete step
               </Button>
             </fieldset>
           ) : (
             <p className="muted">
-              Select a node to edit its properties. Select an edge and press
-              Delete to remove a route.
+              {readOnly
+                ? "Select a step to see its details."
+                : "Select a step to change it. Drag from its right edge to connect it to the next one. To remove a line, select it and press Delete."}
             </p>
           )}
         </aside>
       </div>
-      <div className="connection-list">
-        <h3>Connections ({graph.connections.length})</h3>
-        {!graph.connections.length && (
-          <p>
-            No routes yet. Connect an arrival through your activities to an
-            exit.
-          </p>
-        )}
+      <details className="connection-list">
+        <summary>All connections ({graph.connections.length})</summary>
         <ul>
           {graph.connections.map((edge) => (
             <li key={edge.id}>
@@ -624,7 +591,7 @@ export function GraphEditor({
                 {graph.steps.find((step) => step.id === edge.source)?.label}{" "}
                 <strong aria-label="to">→</strong>{" "}
                 {graph.steps.find((step) => step.id === edge.target)?.label}
-                {edge.branch ? " · " + edge.branch.toUpperCase() : ""}
+                {edge.branch ? " (" + edge.branch + ")" : ""}
               </span>
               <Button
                 disabled={readOnly}
@@ -650,7 +617,7 @@ export function GraphEditor({
             </li>
           ))}
         </ul>
-      </div>
+      </details>
     </>
   );
 }
@@ -661,7 +628,7 @@ export function ProjectEditor({
   project: StoredProject;
   canEdit: boolean;
 }) {
-  const [tab, setTab] = useState<"process" | "resources">("process");
+  const [tab, setTab] = useState<"map" | "resources" | "details">("map");
   const {
     value: project,
     change: update,
@@ -679,226 +646,81 @@ export function ProjectEditor({
   );
   return (
     <>
-      <fieldset disabled={!canEdit} className="form-row project-details">
-        <legend className="sr-only">Project details</legend>
-        <Field label="Name">
-          <input
-            value={project.name}
-            maxLength={120}
-            onChange={(event) =>
-              update({ ...project, name: event.target.value })
-            }
-          />
-        </Field>
-        <Field label="Description">
-          <input
-            value={project.description}
-            maxLength={500}
-            onChange={(event) =>
-              update({ ...project, description: event.target.value })
-            }
-          />
-        </Field>
-      </fieldset>
-      {canEdit && <SaveStatus status={status} error={error} />}
-      <div className="tabs view-switch">
-        {(["process", "resources"] as const).map((t) => (
-          <button
-            aria-pressed={tab === t}
-            className={"tab " + (tab === t ? "active" : "")}
-            key={t}
-            onClick={() => setTab(t)}
-          >
-            {t === "process" ? "Map" : "Resources"}
-          </button>
-        ))}
+      <div className="view-bar">
+        <div className="view-switch" role="group" aria-label="Show">
+          {(["map", "resources", "details"] as const).map((name) => (
+            <button
+              aria-pressed={tab === name}
+              key={name}
+              onClick={() => setTab(name)}
+            >
+              {name[0].toUpperCase() + name.slice(1)}
+            </button>
+          ))}
+        </div>
+        {canEdit && <SaveStatus status={status} error={error} />}
       </div>
-      <section className="panel project-editor-canvas">
-        {tab === "process" ? (
+      {tab === "map" && (
+        <section className="editor" aria-label="Process map">
           <GraphEditor
             readOnly={!canEdit}
             resources={project.resources}
             graph={project.graph}
             onChange={(graph) => update({ ...project, graph })}
           />
-        ) : (
-          <fieldset disabled={!canEdit} className="panel-body form">
-            <div className="panel-head">
-              <h2>Resource capacity & costs</h2>
-              <Button
-                onClick={() =>
-                  update({
-                    ...project,
-                    resources: [
-                      ...project.resources,
-                      {
-                        id: uid(),
-                        name: "New resource",
-                        kind: "People",
-                        capacity: 1,
-                        hourlyCost: 20,
-                      },
-                    ],
-                  })
-                }
-              >
-                <Plus size={15} />
-                Add resource
-              </Button>
-            </div>
-            {project.resources.map((r) => (
-              <div className="form-row" key={r.id}>
-                <Button
-                  variant="ghost"
-                  onClick={() =>
-                    update({
-                      ...project,
-                      resources: project.resources.filter(
-                        (item) => item.id !== r.id,
-                      ),
-                      graph: {
-                        ...project.graph,
-                        steps: project.graph.steps.map((step) => ({
-                          ...step,
-                          resourceId:
-                            step.resourceId === r.id
-                              ? undefined
-                              : step.resourceId,
-                          inventoryId:
-                            step.inventoryId === r.id
-                              ? undefined
-                              : step.inventoryId,
-                        })),
-                      },
-                    })
-                  }
-                >
-                  Remove resource
-                </Button>
-                <Field label="Resource name">
-                  <input
-                    value={r.name}
-                    onChange={(e) =>
-                      update({
-                        ...project,
-                        resources: project.resources.map((x) =>
-                          x.id === r.id ? { ...x, name: e.target.value } : x,
-                        ),
-                      })
-                    }
-                  />
-                </Field>
-                <Field label="Resource type">
-                  <select
-                    value={r.kind}
-                    onChange={(e) =>
-                      update({
-                        ...project,
-                        resources: project.resources.map((x) =>
-                          x.id === r.id
-                            ? { ...x, kind: e.target.value as Resource["kind"] }
-                            : x,
-                        ),
-                        graph: {
-                          ...project.graph,
-                          steps: project.graph.steps.map((s) => ({
-                            ...s,
-                            resourceId:
-                              s.resourceId === r.id ? undefined : s.resourceId,
-                            inventoryId:
-                              s.inventoryId === r.id
-                                ? undefined
-                                : s.inventoryId,
-                          })),
-                        },
-                      })
-                    }
-                  >
-                    <option>People</option>
-                    <option>Equipment</option>
-                    <option>Inventory</option>
-                  </select>
-                </Field>
-                {r.kind === "Inventory" && (
-                  <Field label="Cost per unit ($)">
-                    <input
-                      type="number"
-                      min={0}
-                      step={0.01}
-                      value={r.unitCost ?? 0}
-                      onChange={(e) =>
-                        update({
-                          ...project,
-                          resources: project.resources.map((x) =>
-                            x.id === r.id
-                              ? {
-                                  ...x,
-                                  unitCost: Math.max(0, Number(e.target.value)),
-                                }
-                              : x,
-                          ),
-                        })
-                      }
-                    />
-                  </Field>
-                )}
-                <div className="form-row">
-                  <Field
-                    label={
-                      r.kind === "Inventory" ? "Initial stock" : "Capacity"
-                    }
-                  >
-                    <input
-                      type="number"
-                      min={r.kind === "Inventory" ? 0 : 1}
-                      value={r.capacity}
-                      onChange={(e) =>
-                        update({
-                          ...project,
-                          resources: project.resources.map((x) =>
-                            x.id === r.id
-                              ? {
-                                  ...x,
-                                  capacity: Math.max(
-                                    r.kind === "Inventory" ? 0 : 1,
-                                    Math.round(Number(e.target.value)),
-                                  ),
-                                }
-                              : x,
-                          ),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label="Cost per hour ($)">
-                    <input
-                      type="number"
-                      min={0}
-                      value={r.hourlyCost}
-                      onChange={(e) =>
-                        update({
-                          ...project,
-                          resources: project.resources.map((x) =>
-                            x.id === r.id
-                              ? {
-                                  ...x,
-                                  hourlyCost: Math.max(
-                                    0,
-                                    Number(e.target.value),
-                                  ),
-                                }
-                              : x,
-                          ),
-                        })
-                      }
-                    />
-                  </Field>
-                </div>
-              </div>
-            ))}
-          </fieldset>
-        )}
-      </section>
+        </section>
+      )}
+      {tab === "resources" && (
+        <ResourceTable
+          resources={project.resources}
+          readOnly={!canEdit}
+          change={(resources) => {
+            const usable = (id: string | undefined, stock: boolean) =>
+              resources.some(
+                (item) =>
+                  item.id === id && (item.kind === "Inventory") === stock,
+              )
+                ? id
+                : undefined;
+            update({
+              ...project,
+              resources,
+              // Drop links to resources that were removed or changed type.
+              graph: {
+                ...project.graph,
+                steps: project.graph.steps.map((step) => ({
+                  ...step,
+                  resourceId: usable(step.resourceId, false),
+                  inventoryId: usable(step.inventoryId, true),
+                })),
+              },
+            });
+          }}
+        />
+      )}
+      {tab === "details" && (
+        <fieldset disabled={!canEdit} className="form narrow">
+          <legend className="sr-only">Project details</legend>
+          <Field label="Name">
+            <input
+              value={project.name}
+              maxLength={120}
+              onChange={(event) =>
+                update({ ...project, name: event.target.value })
+              }
+            />
+          </Field>
+          <Field label="Description">
+            <textarea
+              value={project.description}
+              maxLength={500}
+              onChange={(event) =>
+                update({ ...project, description: event.target.value })
+              }
+            />
+          </Field>
+        </fieldset>
+      )}
     </>
   );
 }

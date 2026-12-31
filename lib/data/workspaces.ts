@@ -7,6 +7,7 @@ import {
   notice,
   organization,
   project,
+  report,
   run,
   scenario,
   user,
@@ -89,6 +90,17 @@ export async function ensureWorkspace(person: {
         ...item,
         organizationId,
         createdAt: new Date(now.getTime() + index),
+      })),
+    );
+    await tx.insert(report).values(
+      examples.reports.map((item) => ({
+        id: item.id,
+        organizationId,
+        projectId: item.projectId,
+        runId: item.runId,
+        name: item.name,
+        comparison: item.comparison,
+        createdAt: now,
       })),
     );
     await tx.insert(automation).values(

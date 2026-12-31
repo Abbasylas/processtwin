@@ -7,14 +7,14 @@ import {
   useId,
   useRef,
 } from "react";
-import { Box, X, type LucideIcon } from "lucide-react";
+import { Box, X } from "lucide-react";
 import { Button } from "./ui/button";
 
 export function Brand() {
   return (
-    <span className="brand">
+    <span className="brand" translate="no">
       <span className="brand-mark">
-        <Box size={21} strokeWidth={2.2} />
+        <Box size={18} aria-hidden="true" />
       </span>
       <span>
         Process<span className="brand-accent">Twin</span>
@@ -106,18 +106,13 @@ export function Status({ children }: { children: string }) {
 export function Empty({
   title,
   text,
-  icon: Icon = Box,
 }: {
   title: string;
   text: string;
-  icon?: LucideIcon;
 }) {
   return (
     <div className="empty">
-      <span className="tile lavender">
-        <Icon size={22} />
-      </span>
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       <p>{text}</p>
     </div>
   );

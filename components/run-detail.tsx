@@ -5,6 +5,7 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -15,6 +16,7 @@ import { useAction } from "@/hooks/use-action";
 import { createReportAction } from "@/lib/actions";
 import { downloadRun, money } from "@/lib/format";
 import type { Resource, Run } from "@/lib/model";
+import { describeRun } from "@/lib/verdict";
 import { PlaybackGraph } from "./playback-graph";
 import { Button } from "./ui/button";
 
@@ -76,13 +78,13 @@ export function RunDetail({
           )}
         </div>
       </div>
+      <p className="answer">{describeRun(run)}</p>
       <dl className="metrics">
         {[
           ["Completed", run.completed],
           ["Average wait", run.averageWait.toFixed(1) + " min"],
           ["Time in use", (run.utilization * 100).toFixed(1) + "%"],
           ["Cost", money(run.cost)],
-          ["Longest queue at", run.bottleneck],
         ].map(([label, value]) => (
           <div className="metric" key={label}>
             <dt className="muted">{label}</dt>
@@ -105,7 +107,13 @@ export function RunDetail({
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={run.frames}>
             <CartesianGrid stroke="var(--line)" vertical={false} />
-            <XAxis dataKey="minute" tickLine={false} axisLine={false} />
+            <XAxis
+              dataKey="minute"
+              tickLine={false}
+              axisLine={false}
+              minTickGap={48}
+            />
+            <Legend verticalAlign="top" align="right" iconType="plainline" />
             <YAxis tickLine={false} axisLine={false} />
             <Tooltip
               labelFormatter={(minute) => "Minute " + minute}
@@ -118,13 +126,15 @@ export function RunDetail({
               dataKey="completed"
               name="Completed"
               stroke="var(--brand)"
-              fill="var(--brand-soft)"
+              fill="none"
+              strokeWidth={2}
             />
             <Area
               dataKey="waiting"
               name="Waiting"
               stroke="var(--warn)"
-              fill="var(--warn-soft)"
+              fill="none"
+              strokeWidth={2}
             />
           </AreaChart>
         </ResponsiveContainer>

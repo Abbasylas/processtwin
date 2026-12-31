@@ -185,7 +185,7 @@ export function projectTemplate(
       id: "step-" + i,
       kind: kinds[i],
       label,
-      x: i * 205,
+      x: i * 225,
       y: 100,
       duration: i === 2 ? 8 : i === 3 ? 4 : 0,
       resourceId: i === 2 ? "operators" : i === 3 ? "stations" : undefined,
@@ -230,7 +230,7 @@ export function automationTemplate(trigger: Automation["trigger"]): Graph {
       kind,
       label:
         kind === "condition" ? "Average wait exceeds 10 min" : labelFor[kind],
-      x: (kind === "report" ? i - 1 : i) * 205,
+      x: (kind === "report" ? i - 1 : i) * 225,
       y: kind === "notification" ? 25 : kind === "report" ? 180 : 100,
       duration: 0,
       threshold: 10,

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
 import "@fontsource-variable/inter";
@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   description:
     "Draw how your work flows, then test staffing, stock and demand before changing anything.",
 };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 export default function RootLayout({
   children,
 }: {

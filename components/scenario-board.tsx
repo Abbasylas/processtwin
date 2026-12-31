@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Play, Plus } from "lucide-react";
@@ -22,6 +23,7 @@ export function ScenarioBoard({
   project,
   scenarios,
   runs,
+  answer,
   canEdit,
 }: {
   project: {
@@ -31,6 +33,8 @@ export function ScenarioBoard({
   };
   scenarios: Scenario[];
   runs: RunSummary[];
+  /** The latest comparison, while it still matches these options. */
+  answer?: { text: string; reportId: string; outdated: boolean };
   canEdit: boolean;
 }) {
   const router = useRouter();
@@ -76,6 +80,18 @@ export function ScenarioBoard({
           </div>
         )}
       </div>
+      {answer && (
+        <div className="answer-block">
+          <p className="answer">{answer.text}</p>
+          <p className="muted">
+            {answer.outdated &&
+              "The process has changed since this comparison. "}
+            <Link href={"/projects/" + project.id + "/reports/" + answer.reportId}>
+              Read the full report
+            </Link>
+          </p>
+        </div>
+      )}
       <fieldset disabled={!canEdit} className="grid-cards scenario-fields">
         <legend className="sr-only">Options</legend>
         {scenarios.map((scenario) => (
@@ -157,7 +173,7 @@ export function ScenarioBoard({
                 required
                 minLength={2}
                 maxLength={120}
-                placeholder="Two people on the desk"
+                placeholder="Two people on the desk…"
               />
             </Field>
             <Button disabled={busy}>Add option</Button>
@@ -192,7 +208,7 @@ function ScenarioCard({
   );
   const resource = resources.find((item) => item.id === value.resourceId);
   return (
-    <article className="panel project-card">
+    <article className="option">
       <Field label="Name">
         <input
           value={value.name}

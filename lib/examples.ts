@@ -1,3 +1,4 @@
+import { createComparisonReport } from "./comparison-report";
 import { createDecisionDemos } from "./demos";
 import { uid } from "./model";
 
@@ -15,7 +16,7 @@ export function createExamples(now = new Date(), newId: () => string = uid) {
   // Keep the prepared order: earlier entries are slightly older.
   const at = (index: number) =>
     new Date(now.getTime() - (demos.runs.length - index) * 60_000);
-  return {
+  const examples = {
     projects: demos.projects.map((project) => ({
       ...project,
       id: fresh(project.id),
@@ -43,4 +44,28 @@ export function createExamples(now = new Date(), newId: () => string = uid) {
       projectId: fresh(automation.projectId),
     })),
   };
+  // Each example opens with a finished comparison. Its first scenario is the
+  // plan as it stands, so that run is the baseline.
+  const reports = examples.projects.map((project) => {
+    const results = examples.scenarios
+      .filter((scenario) => scenario.projectId === project.id)
+      .map((scenario) => ({
+        scenario,
+        result: examples.runs.find((run) => run.id === scenario.runId)!,
+      }));
+    const baseline = results.find(
+      ({ scenario }) => scenario.id === project.demo?.baselineScenarioId,
+    )!;
+    return {
+      ...createComparisonReport(
+        project,
+        baseline.result,
+        results.filter((item) => item !== baseline),
+      ),
+      id: newId(),
+      projectId: project.id,
+      created: now.toISOString(),
+    };
+  });
+  return { ...examples, reports };
 }

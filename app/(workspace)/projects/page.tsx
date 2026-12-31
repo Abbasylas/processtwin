@@ -14,26 +14,43 @@ export default async function ProjectsPage() {
     listProjects(context),
     listRecentRuns(context),
   ]);
+  const names = new Map(projects.map((item) => [item.id, item.name]));
   return (
     <>
       <ProjectList projects={projects} canEdit={can(context.role, "write")} />
       {!!runs.length && (
         <section className="section-gap">
           <h2>Latest runs</h2>
-          <ul className="activity-list">
-            {runs.map((run) => (
-              <li key={run.id} className="activity-item">
-                <Link href={"/projects/" + run.projectId + "/runs/" + run.id}>
-                  {run.name}
-                </Link>
-                <span className="muted">
-                  {run.completed} completed, {run.averageWait.toFixed(1)} min
-                  average wait
-                </span>
-                <time dateTime={run.created}>{shortDate(run.created)}</time>
-              </li>
-            ))}
-          </ul>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Project</th>
+                  <th>Completed</th>
+                  <th>Average wait</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {runs.map((run) => (
+                  <tr key={run.id}>
+                    <td>
+                      <Link
+                        href={"/projects/" + run.projectId + "/runs/" + run.id}
+                      >
+                        {run.name}
+                      </Link>
+                    </td>
+                    <td>{names.get(run.projectId)}</td>
+                    <td>{run.completed}</td>
+                    <td>{run.averageWait.toFixed(1)} min</td>
+                    <td>{shortDate(run.created)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
     </>

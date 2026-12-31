@@ -40,8 +40,8 @@ export function layoutGraph(graph: Graph): Graph {
   const layout = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
   layout.setGraph({
     rankdir: "LR",
-    ranksep: 110,
-    nodesep: 80,
+    ranksep: 55,
+    nodesep: 40,
     marginx: 30,
     marginy: 30,
   });
