@@ -12,9 +12,27 @@ You need Node.js 22 or newer, pnpm and Docker Desktop. Run everything from this 
 4. `pnpm db:migrate` creates the tables.
 5. `pnpm dev`, then open http://localhost:3000 and create an account.
 
-Password resets and invitations arrive in the local inbox at http://localhost:8025. No email leaves your computer.
+Creating an account sends a link to confirm the email address. The account is created only after that link is opened. Until you set up real email below, every message arrives in the local inbox at http://localhost:8025 and nothing leaves your computer.
 
 `pnpm db:down` stops the containers and keeps your data.
+
+## Send real email (Gmail)
+
+With the local inbox, anyone at this computer can open the link for any address. To check that addresses are real, send through Gmail:
+
+1. Turn on [2-Step Verification](https://myaccount.google.com/signinoptions/two-step-verification) for the Google account that will send the messages.
+2. Create an [app password](https://myaccount.google.com/apppasswords). It is separate from your normal password and from the Google sign-in keys.
+3. Add these to `.env.local`, then restart the app:
+
+   ```
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=465
+   SMTP_USER=you@gmail.com
+   SMTP_PASSWORD=your-app-password
+   MAIL_FROM="ProcessTwin <you@gmail.com>"
+   ```
+
+Tests always use the local inbox.
 
 ## Sign in with Google (optional)
 
@@ -30,7 +48,7 @@ You need an OAuth client ID and secret, not an API key.
    GOOGLE_CLIENT_SECRET=...
    ```
 
-One account can use both ways in. Someone who already has a password signs in with it once to connect Google, or uses Settings. Someone who joined with Google can set a password in Settings.
+One account can use both ways in. Google connects by itself to the account with the same email, and Google accounts need no confirmation email. Someone who joined with Google can set a password in Settings.
 
 ## Five-minute demo
 
@@ -52,9 +70,8 @@ The app is set up for one computer. Before putting it online:
 
 - Serve it over HTTPS and set `BETTER_AUTH_URL` to that address. Sign-in cookies then become HTTPS-only.
 - Put it behind a proxy that overwrites `X-Forwarded-For`. Sign-in limits are counted per address, and a visitor could otherwise fake theirs.
-- Point the `SMTP_` settings at a real mail service, and extend `lib/email.ts` with its username, password and TLS.
+- Point the `SMTP_` settings at a real mail service. Without one, new people cannot confirm their email.
 - Add the new address to the Google client, as `https://your-address/api/auth/callback/google`.
-- Require email verification. Today anyone can sign up with an address they do not own.
 
 ## Checks
 

@@ -8,6 +8,7 @@ import * as schema from "../db/schema";
 import { sendEmail } from "./email";
 import { googleKeys } from "./google";
 import { accessControl, organizationRoles } from "./permissions";
+import { verifiedSignUp } from "./sign-up";
 
 const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 
@@ -53,9 +54,8 @@ export const auth = betterAuth({
       }),
     },
   },
-  // Google only connects by itself when this app has verified the email too.
-  // Otherwise somebody could sign up with your address first and end up
-  // sharing your account. Unverified people sign in once and connect it.
+  // Every account has a confirmed email, so Google connects to the account
+  // with the same address by itself.
   account: { updateAccountOnSignIn: false },
   onAPIError: { errorURL: baseURL + "/sign-in" },
   databaseHooks: {
@@ -74,7 +74,18 @@ export const auth = betterAuth({
     },
     user: {
       create: {
-        before: (user) => checkNames(user.name, user.workspaceName),
+        before: async (user, context) => {
+          await checkNames(user.name, user.workspaceName);
+          // verifiedSignUp has checked the emailed token for this path.
+          if (context?.path === "/sign-up/email")
+            return { data: { ...user, emailVerified: true } };
+          if (user.emailVerified) return;
+          if (context?.path.startsWith("/callback/"))
+            throw context.redirect(baseURL + "/sign-in?error=email_not_verified");
+          throw new APIError("FORBIDDEN", {
+            message: "Confirm your email address first.",
+          });
+        },
       },
       update: {
         before: (user) => checkNames(user.name, user.workspaceName),
@@ -84,7 +95,8 @@ export const auth = betterAuth({
   advanced: {
     backgroundTasks: {
       // Waiting for the email would show, by its delay, which accounts exist.
-      handler: (task) => void task,
+      handler: (task) =>
+        void task.catch((error) => console.error("Email not sent.", error)),
     },
   },
   rateLimit: {
@@ -104,6 +116,7 @@ export const auth = betterAuth({
     "/organization/get-full-organization",
   ],
   plugins: [
+    verifiedSignUp(),
     organization({
       ac: accessControl,
       roles: organizationRoles,

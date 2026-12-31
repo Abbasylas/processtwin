@@ -1,6 +1,7 @@
 import { loadEnvConfig } from "@next/env";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import { localMail } from "./tests/local-mail";
 
 loadEnvConfig(process.cwd());
 
@@ -22,6 +23,7 @@ export default defineConfig({
           env: {
             DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
             BETTER_AUTH_URL: "http://localhost:3000",
+            ...localMail,
             GOOGLE_CLIENT_ID: "test-client",
             GOOGLE_CLIENT_SECRET: "test-secret",
           },

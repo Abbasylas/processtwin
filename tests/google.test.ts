@@ -2,6 +2,7 @@ import { inArray } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { db, pool } from "../db";
 import * as tables from "../db/schema";
+import { signJWT } from "better-auth/crypto";
 import { auth } from "../lib/auth";
 import { uid } from "../lib/model";
 
@@ -16,7 +17,7 @@ const newEmail = () => {
 /** A tiny browser: keeps cookies and posts to the auth endpoints. */
 function browser() {
   const jar = new Map<string, string>();
-  const send = async (path: string, body?: object) => {
+  const send = async (path: string, body?: object, extra?: object) => {
     const response = await auth.handler(
       new Request(origin + "/api/auth" + path, {
         method: body ? "POST" : "GET",
@@ -24,6 +25,7 @@ function browser() {
           origin,
           "content-type": "application/json",
           cookie: [...jar].map(([key, value]) => key + "=" + value).join("; "),
+          ...extra,
         },
         body: body && JSON.stringify(body),
       }),
@@ -111,25 +113,64 @@ it("creates an account from Google without keeping Google's tokens", async () =>
   expect((await other.session())?.user.id).toBe(user.id);
 });
 
-it("connects Google to a password account only after signing in to it", async () => {
-  const email = newEmail();
-  const owner = browser();
-  await owner.send("/sign-up/email", { name: "Pat Password", email, password });
-  const { user } = (await owner.session())!;
+const token = async (content: object, seconds = 60) =>
+  signJWT(content, (await auth.$context).secret, seconds);
+const signUp = (visitor: ReturnType<typeof browser>, email: string, token = "") =>
+  visitor.send(
+    "/sign-up/email",
+    { name: "Pat Password", email, password },
+    { "x-sign-up-token": token },
+  );
+const accountsFor = (email: string) =>
+  db.select().from(tables.user).where(inArray(tables.user.email, [email]));
 
-  // Whoever registered this address may not own it, so Google is refused.
+it("creates no account until the emailed link is used", async () => {
+  const email = newEmail();
+  const visitor = browser();
+  expect((await visitor.send("/sign-up/request", { email })).status).toBe(200);
+  for (const wrong of [
+    "",
+    "nonsense",
+    await token({ signUp: newEmail() }),
+    await token({ email }),
+    await token({ signUp: email }, -10),
+  ])
+    expect((await signUp(visitor, email, wrong)).status).toBe(403);
+  expect(await accountsFor(email)).toHaveLength(0);
+
+  await signUp(visitor, email, await token({ signUp: email }));
+  expect(await accountsFor(email)).toMatchObject([{ emailVerified: true }]);
+  expect((await visitor.session())?.user.email).toBe(email);
+
+  // Asking again looks the same, and signing in needs no new confirmation.
+  const other = browser();
+  expect((await other.send("/sign-up/request", { email })).status).toBe(200);
+  await other.send("/sign-in/email", { email, password });
+  expect((await other.session())?.user.email).toBe(email);
+});
+
+it("refuses a Google account whose email is not confirmed", async () => {
+  const email = newEmail();
   const visitor = browser();
   expect(
-    await visitor.google("/sign-in/social", googleAccount(email)),
-  ).toContain("error=account_not_linked");
-  expect(await visitor.session()).toBeNull();
+    await visitor.google("/sign-in/social", {
+      ...googleAccount(email),
+      email_verified: false,
+    }),
+  ).toContain("error=email_not_verified");
+  expect(await accountsFor(email)).toHaveLength(0);
+});
+
+it("connects Google to the password account with the same email", async () => {
+  const email = newEmail();
+  const owner = browser();
+  await signUp(owner, email, await token({ signUp: email }));
+  const { user } = (await owner.session())!;
 
   expect(await owner.google("/link-social", googleAccount(newEmail()))).toContain(
     "error=email_does_not_match",
   );
-  expect(await owner.google("/link-social", googleAccount(email))).toBe(
-    "/projects",
-  );
+  const visitor = browser();
   expect(await visitor.google("/sign-in/social", googleAccount(email))).toBe(
     "/projects",
   );

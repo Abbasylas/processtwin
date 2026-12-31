@@ -9,6 +9,8 @@ export const googleEnabled = !!googleKeys;
 const problems: Record<string, string> = {
   account_not_linked:
     "This email already has a password here. Sign in with it once and Google will be connected.",
+  email_not_verified:
+    "Google has not confirmed that account’s email. Create an account with your email instead.",
   access_denied: "Google sign-in was cancelled.",
   email_does_not_match:
     "That Google account uses a different email. Choose the one with the same address.",

@@ -6,14 +6,18 @@ export const newEmail = (name: string) =>
 
 export async function signUp(page: Page, email: string, name = "Sam Rivera") {
   await page.goto("/sign-up");
-  await fillSignUp(page, name);
   await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await finishSignUp(page, email, name);
   await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
 }
-export async function fillSignUp(page: Page, name: string) {
+/** From the filled-in email to an account, through the emailed link. */
+export async function finishSignUp(page: Page, email: string, name: string) {
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await expect(page.getByText("Check your email")).toBeVisible();
+  await page.goto(await linkFromEmail(email, /http\S*\/sign-up\/finish\S*/));
   await page.getByLabel("Your name").fill(name);
   await page.getByLabel(/^Password/).fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
 }
 export async function openSupport(page: Page) {
   await page

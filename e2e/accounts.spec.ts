@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
-  fillSignUp,
+  finishSignUp,
   linkFromEmail,
   newEmail,
   openDetails,
@@ -108,8 +108,7 @@ test("an invited viewer can look but not change", async ({ page, browser }) => {
 
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(await linkFromEmail(email, /http\S*\/invite\/\S*/));
-  await fillSignUp(guest, "Vic Viewer");
-  await guest.getByRole("button", { name: "Create account" }).click();
+  await finishSignUp(guest, email, "Vic Viewer");
   await guest.getByRole("button", { name: "Join workspace" }).click();
   await expect(guest.getByRole("heading", { name: "Projects" })).toBeVisible();
   await expect(guest.getByRole("complementary")).toContainText("Viewer");

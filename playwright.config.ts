@@ -1,5 +1,6 @@
 import { loadEnvConfig } from "@next/env";
 import { defineConfig } from "@playwright/test";
+import { localMail } from "./tests/local-mail";
 
 loadEnvConfig(process.cwd());
 const baseURL = "http://localhost:3100";
@@ -19,6 +20,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
       BETTER_AUTH_URL: baseURL,
+      ...localMail,
       GOOGLE_CLIENT_ID: "test-client",
       GOOGLE_CLIENT_SECRET: "test-secret",
     },

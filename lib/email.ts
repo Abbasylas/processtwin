@@ -1,10 +1,27 @@
 import { createTransport } from "nodemailer";
 
+const host = process.env.SMTP_HOST || "127.0.0.1";
+const port = Number(process.env.SMTP_PORT || 1025);
+const user = process.env.SMTP_USER?.trim();
+// Google shows app passwords in groups of four, but the spaces are not part of it.
+const pass = process.env.SMTP_PASSWORD?.replace(/\s/g, "");
+
 const transport = createTransport({
-  host: process.env.SMTP_HOST ?? "127.0.0.1",
-  port: Number(process.env.SMTP_PORT ?? 1025),
-  secure: false,
+  host,
+  port,
+  secure: port === 465,
+  // Never send a password over an unencrypted connection.
+  requireTLS: !!user,
+  auth: user ? { user, pass } : undefined,
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 20_000,
 });
+
+/** Where messages land while no real mail service is set up. */
+export const localInbox = ["127.0.0.1", "localhost"].includes(host)
+  ? "http://localhost:" + (process.env.MAIL_UI_PORT || 8025)
+  : undefined;
 
 const escapeHtml = (value: string) =>
   value.replace(
