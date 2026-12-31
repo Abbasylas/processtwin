@@ -1191,3 +1191,24 @@ fieldset {
     break-inside: avoid;
   }
 }
+
+.cost-explainer {
+  max-width: 68ch;
+  margin: 12px 0 20px;
+}
+.cost-explainer summary {
+  cursor: pointer;
+  text-decoration: underline;
+}
+.cost-explainer ul,
+.docs-body ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin: 8px 0;
+}
+.cost-explainer p {
+  margin: 8px 0;
+}
+.cost-table .cost-explainer {
+  white-space: normal;
+}

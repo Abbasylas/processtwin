@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { CostExplainer } from "./cost-explainer";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Play, Plus } from "lucide-react";
@@ -147,6 +148,7 @@ export function ScenarioBoard({
               })}
             </tbody>
           </table>
+          <CostExplainer />
         </div>
       ) : (
         <Empty

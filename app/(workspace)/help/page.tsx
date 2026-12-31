@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CostRules } from "@/components/cost-explainer";
 import { PageTitle } from "@/components/patterns";
 
 export const metadata: Metadata = { title: "Help" };
@@ -25,7 +26,7 @@ const topics = [
   ],
   [
     "Read the result",
-    "Average wait counts only work that was started. Work still queued at the end is shown separately. Cost covers paid hours, employer costs, stock used and your other costs. Open “Where the money goes” to see each sum.",
+    "Average wait counts only work that was started. Work still queued at the end is shown separately. Open “Where the money goes” to see each cost with the sum behind it.",
   ],
   [
     "Compare options",
@@ -47,6 +48,10 @@ export default function HelpPage() {
             <p>{text}</p>
           </section>
         ))}
+        <section>
+          <h2>How cost is calculated</h2>
+          <CostRules />
+        </section>
       </div>
     </>
   );

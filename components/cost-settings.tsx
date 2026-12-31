@@ -2,6 +2,7 @@
 import { money } from "@/lib/format";
 import type { Resource, Settings } from "@/lib/model";
 import { currencies, goals, paidFor } from "@/lib/settings";
+import { CostExplainer } from "./cost-explainer";
 import { Field, NumberInput } from "./patterns";
 
 const currencyNames = new Intl.DisplayNames("en", { type: "currency" });
@@ -40,6 +41,7 @@ export function CostSettings({
         {cash(settings.fixedCost)} in other costs. Stock and anything paid only
         while in use comes on top.
       </p>
+      <CostExplainer />
       <fieldset disabled={readOnly} className="settings-group">
         <legend>Costs</legend>
         <Field label="Currency" hint="Changes the label only. Amounts are not converted.">

@@ -1,5 +1,6 @@
 import { costLines, finance } from "@/lib/economics";
 import { money } from "@/lib/format";
+import { CostExplainer } from "./cost-explainer";
 import type { Breakdown, ScenarioOutcome } from "@/lib/model";
 
 type Plan = Pick<
@@ -93,6 +94,7 @@ export function CostTable({ plans }: { plans: Plan[] }) {
           )}
         </tbody>
       </table>
+      <CostExplainer />
     </div>
   );
 }
