@@ -10,6 +10,8 @@ export function AuthForm({
   submit,
   children,
   footer,
+  notice,
+  alternative,
 }: {
   title: string;
   intro?: string;
@@ -18,8 +20,12 @@ export function AuthForm({
   submit: (values: Record<string, string>) => Promise<string | void>;
   children?: React.ReactNode;
   footer?: React.ReactNode;
+  /** A problem from the previous step, shown until the next attempt. */
+  notice?: string;
+  /** Another way in, below the form. */
+  alternative?: React.ReactNode;
 }) {
-  const [error, setError] = useState("");
+  const [error, setError] = useState(notice ?? "");
   const [busy, setBusy] = useState(false);
   // Before scripts load, submitting would reload the page and lose the input.
   const [ready, setReady] = useState(false);
@@ -58,6 +64,12 @@ export function AuthForm({
           {busy ? "One moment…" : submitLabel}
         </Button>
       </form>
+      {alternative && (
+        <>
+          <p className="divider">or</p>
+          {alternative}
+        </>
+      )}
       {footer && <div className="auth-footer">{footer}</div>}
     </div>
   );

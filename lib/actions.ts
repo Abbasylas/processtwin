@@ -1,6 +1,9 @@
 "use server";
+import { isAPIError } from "better-auth/api";
 import { refresh, revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
+import { auth } from "./auth";
 import * as automations from "./data/automations";
 import { UserError, type WorkspaceContext } from "./data/context";
 import { markNoticesSeen } from "./data/notices";
@@ -125,4 +128,21 @@ export async function markNoticesSeenAction() {
   const { context } = await requireWorkspace();
   await markNoticesSeen(context);
   refresh();
+}
+
+/** For people who joined with Google and have no password yet. */
+export async function setPasswordAction(
+  newPassword: string,
+): Promise<{ error: { message?: string } | null }> {
+  try {
+    await auth.api.setPassword({
+      body: { newPassword },
+      headers: await headers(),
+    });
+    return { error: null };
+  } catch (error) {
+    if (isAPIError(error)) return { error: { message: error.message } };
+    console.error(error);
+    return { error: { message: "Something went wrong. Please try again." } };
+  }
 }

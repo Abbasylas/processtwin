@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignUpForm } from "@/components/auth/sign-up-form";
+import { googleEnabled } from "@/lib/google";
 import { safeNext } from "@/lib/safe-next";
 import { getSession } from "@/lib/session";
 
@@ -15,6 +16,7 @@ export default async function SignUpPage({
     <SignUpForm
       next={next}
       email={typeof email === "string" ? email : undefined}
+      google={googleEnabled}
     />
   );
 }

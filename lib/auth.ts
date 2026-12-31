@@ -6,6 +6,7 @@ import { organization } from "better-auth/plugins/organization";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import { sendEmail } from "./email";
+import { googleKeys } from "./google";
 import { accessControl, organizationRoles } from "./permissions";
 
 const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
@@ -43,7 +44,34 @@ export const auth = betterAuth({
       });
     },
   },
+  socialProviders: googleKeys && {
+    google: {
+      ...googleKeys,
+      prompt: "select_account",
+      mapProfileToUser: (profile) => ({
+        name: (profile.name || profile.email.split("@")[0]).slice(0, 80),
+      }),
+    },
+  },
+  // Google only connects by itself when this app has verified the email too.
+  // Otherwise somebody could sign up with your address first and end up
+  // sharing your account. Unverified people sign in once and connect it.
+  account: { updateAccountOnSignIn: false },
+  onAPIError: { errorURL: baseURL + "/sign-in" },
   databaseHooks: {
+    account: {
+      create: {
+        // Google is only used to sign in, so its tokens are never stored.
+        before: async (account) => ({
+          data: {
+            ...account,
+            accessToken: null,
+            refreshToken: null,
+            idToken: null,
+          },
+        }),
+      },
+    },
     user: {
       create: {
         before: (user) => checkNames(user.name, user.workspaceName),

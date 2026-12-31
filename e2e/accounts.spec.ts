@@ -33,6 +33,43 @@ test("signed-out visitors and other workspaces are kept out", async ({
   await expect(stranger.getByText(/can’t find that page/)).toBeVisible();
 });
 
+test("Google is offered, and a clash explains how to connect it", async ({
+  page,
+}) => {
+  await page.goto("/sign-up");
+  await expect(
+    page.getByRole("button", { name: "Continue with Google" }),
+  ).toBeVisible();
+  // Stop at the door: the tests never contact Google.
+  await page.route("https://accounts.google.com/**", (route) =>
+    route.fulfill({ body: "Google" }),
+  );
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.waitForURL(/accounts\.google\.com/);
+  const address = new URL(page.url()).searchParams;
+  expect(address.get("client_id")).toBe("test-client");
+  expect(address.get("redirect_uri")).toBe(
+    "http://localhost:3100/api/auth/callback/google",
+  );
+
+  const email = newEmail("google");
+  await signUp(page, email);
+  await page.goto("/settings");
+  await expect(
+    page.getByRole("button", { name: "Connect Google" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.waitForURL(/sign-in/);
+  await page.goto("/sign-in?error=account_not_linked");
+  await expect(page.getByText(/already has a password here/)).toBeVisible();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page
+    .getByRole("button", { name: "Sign in and connect Google" })
+    .click();
+  await page.waitForURL(/accounts\.google\.com/);
+});
+
 test("a forgotten password can be replaced by email", async ({ page }) => {
   const email = newEmail("reset");
   await signUp(page, email);

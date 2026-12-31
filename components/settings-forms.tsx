@@ -2,7 +2,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { setPasswordAction } from "@/lib/actions";
 import { authClient } from "@/lib/auth-client";
+import { GoogleButton } from "./auth/google-button";
 import { Field } from "./patterns";
 import { Button } from "./ui/button";
 
@@ -61,11 +63,17 @@ export function SettingsForms({
   email,
   workspace,
   canManage,
+  hasPassword,
+  google,
+  googleProblem,
 }: {
   name: string;
   email: string;
   workspace: { id: string; name: string };
   canManage: boolean;
+  hasPassword: boolean;
+  google: "connected" | "available" | "off";
+  googleProblem?: string;
 }) {
   return (
     <>
@@ -110,7 +118,38 @@ export function SettingsForms({
           </Field>
         </SettingsForm>
       )}
+      {google !== "off" && (
+        <section className="form settings-form">
+          <h2>Google</h2>
+          {googleProblem && (
+            <p role="alert" className="form-error">
+              {googleProblem}
+            </p>
+          )}
+          {google === "connected" ? (
+            <p className="muted">
+              Connected. You can sign in with Google
+              {hasPassword ? " or your password." : "."}
+            </p>
+          ) : (
+            <>
+              <p className="muted">
+                Connect the Google account that uses {email} to sign in with
+                either.
+              </p>
+              <GoogleButton
+                connect
+                label="Connect Google"
+                next="/settings"
+                back="/settings"
+              />
+            </>
+          )}
+        </section>
+      )}
+      {hasPassword ? (
       <SettingsForm
+        key="change"
         title="Password"
         submitLabel="Change password"
         success="Password changed. Other devices were signed out."
@@ -141,6 +180,26 @@ export function SettingsForms({
           />
         </Field>
       </SettingsForm>
+      ) : (
+        <SettingsForm
+          key="set"
+          title="Password"
+          submitLabel="Set password"
+          success="Password set. You can now sign in either way."
+          submit={(value) => setPasswordAction(value("new"))}
+        >
+          <Field label="Password (at least 8 characters)">
+            <input
+              name="new"
+              type="password"
+              required
+              minLength={8}
+              maxLength={128}
+              autoComplete="new-password"
+            />
+          </Field>
+        </SettingsForm>
+      )}
     </>
   );
 }

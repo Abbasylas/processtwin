@@ -3,8 +3,17 @@ import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { Field } from "../patterns";
 import { AuthForm, problemText } from "./auth-form";
+import { GoogleButton } from "./google-button";
 
-export function SignUpForm({ next, email }: { next: string; email?: string }) {
+export function SignUpForm({
+  next,
+  email,
+  google,
+}: {
+  next: string;
+  email?: string;
+  google: boolean;
+}) {
   const invited = next !== "/projects";
   return (
     <AuthForm
@@ -15,6 +24,17 @@ export function SignUpForm({ next, email }: { next: string; email?: string }) {
           : "Your workspace starts with three worked examples you can change."
       }
       submitLabel="Create account"
+      alternative={
+        google && (
+          <GoogleButton
+            label="Continue with Google"
+            next={next}
+            back={
+              invited ? "/sign-in?next=" + encodeURIComponent(next) : "/sign-in"
+            }
+          />
+        )
+      }
       submit={async ({ name, email, password, workspaceName }) => {
         const { error } = await authClient.signUp.email({
           name: name.trim(),
