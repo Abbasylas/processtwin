@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 
 /** Shared behaviour of the account forms: one submit, one visible error. */
@@ -21,6 +21,9 @@ export function AuthForm({
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Before scripts load, submitting would reload the page and lose the input.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   return (
     <div className="auth-panel">
       <h1>{title}</h1>
@@ -51,7 +54,9 @@ export function AuthForm({
             {error}
           </p>
         )}
-        <Button disabled={busy}>{busy ? "One moment…" : submitLabel}</Button>
+        <Button disabled={busy || !ready}>
+          {busy ? "One moment…" : submitLabel}
+        </Button>
       </form>
       {footer && <div className="auth-footer">{footer}</div>}
     </div>

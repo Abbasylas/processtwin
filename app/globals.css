@@ -1964,3 +1964,8 @@ td p {
   min-width: 220px;
   max-width: 52ch;
 }
+.panel-head,
+.page-title,
+.inline-actions {
+  flex-wrap: wrap;
+}
