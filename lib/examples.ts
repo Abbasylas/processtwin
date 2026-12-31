@@ -1,6 +1,11 @@
+import type { Comparison } from "./advice";
+import { checkAdvice } from "./advice-check";
 import { createComparisonReport } from "./comparison-report";
 import { createDecisionDemos } from "./demos";
 import { uid } from "./model";
+
+// The examples never change, so their advice is only tested once.
+const checked = new Map<string, Comparison["checks"]>();
 
 /**
  * The worked examples with new ids and recent dates. The originals use fixed
@@ -56,12 +61,21 @@ export function createExamples(now = new Date(), newId: () => string = uid) {
     const baseline = results.find(
       ({ scenario }) => scenario.id === project.demo?.baselineScenarioId,
     )!;
+    const options = results.filter((item) => item !== baseline);
+    const created = createComparisonReport(project, baseline.result, options);
+    const comparison = created.comparison!;
+    if (!checked.has(project.name))
+      checked.set(
+        project.name,
+        checkAdvice(
+          project,
+          options.map((item) => item.scenario),
+          comparison,
+        ),
+      );
     return {
-      ...createComparisonReport(
-        project,
-        baseline.result,
-        results.filter((item) => item !== baseline),
-      ),
+      ...created,
+      comparison: { ...comparison, checks: checked.get(project.name) },
       id: newId(),
       projectId: project.id,
       created: now.toISOString(),

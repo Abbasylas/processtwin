@@ -1,15 +1,18 @@
 "use client";
 import { useState } from "react";
 import { uid, type Resource } from "@/lib/model";
+import { paidFor } from "@/lib/settings";
 import { ConfirmDialog, Empty, NumberInput } from "./patterns";
 import { Button } from "./ui/button";
 
 export function ResourceTable({
   resources,
+  currency,
   readOnly,
   change,
 }: {
   resources: Resource[];
+  currency: string;
   readOnly: boolean;
   change: (resources: Resource[]) => void;
 }) {
@@ -29,7 +32,8 @@ export function ResourceTable({
                 <th>Name</th>
                 <th>Type</th>
                 <th>How many</th>
-                <th>Cost</th>
+                <th>Cost ({currency})</th>
+                <th>Paid for</th>
                 <th>
                   <span className="sr-only">Actions</span>
                 </th>
@@ -60,6 +64,7 @@ export function ResourceTable({
                           const kind = event.target.value as Resource["kind"];
                           update(item.id, {
                             kind,
+                            paid: undefined,
                             capacity: Math.max(
                               kind === "Inventory" ? 0 : 1,
                               item.capacity,
@@ -85,7 +90,6 @@ export function ResourceTable({
                     </td>
                     <td>
                       <span className="cost">
-                        $
                         <NumberInput
                           className="input number"
                           step="any"
@@ -103,6 +107,25 @@ export function ResourceTable({
                         />
                         {stock ? "each" : "an hour"}
                       </span>
+                    </td>
+                    <td>
+                      {stock ? (
+                        <span className="muted">Units used</span>
+                      ) : (
+                        <select
+                          className="input"
+                          aria-label={"What is paid for " + item.name}
+                          value={paidFor(item)}
+                          onChange={(event) =>
+                            update(item.id, {
+                              paid: event.target.value as Resource["paid"],
+                            })
+                          }
+                        >
+                          <option value="shift">The whole shift</option>
+                          <option value="busy">Only time in use</option>
+                        </select>
+                      )}
                     </td>
                     <td>
                       {!readOnly && (

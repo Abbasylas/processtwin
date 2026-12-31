@@ -139,19 +139,22 @@ export function LocalDate({ value }: { value: string }) {
 export function NumberInput({
   value,
   onValue,
+  onClear,
   min = 0,
   max = Infinity,
   step,
   ...props
 }: {
-  value: number;
+  value: number | undefined;
   onValue: (value: number) => void;
+  /** Makes the number optional. */
+  onClear?: () => void;
   min?: number;
   max?: number;
   step?: number | "any";
 } & Pick<
   React.ComponentProps<"input">,
-  "id" | "className" | "aria-label"
+  "id" | "className" | "aria-label" | "aria-describedby"
 >) {
   const [draft, setDraft] = useState<string>();
   return (
@@ -161,12 +164,14 @@ export function NumberInput({
       min={min}
       max={Number.isFinite(max) ? max : undefined}
       step={step}
-      value={draft ?? value}
+      value={draft ?? value ?? ""}
       onChange={(event) => {
         const text = event.target.value;
         const next = Number(text);
         setDraft(text);
-        if (
+        // A half-typed number also reads as empty, so check that it is.
+        if (!text && !event.target.validity.badInput) onClear?.();
+        else if (
           text &&
           next >= min &&
           next <= max &&
@@ -207,9 +212,11 @@ export function Empty({
 }
 export function Field({
   label,
+  hint,
   children,
 }: {
   label: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   const id = useId();
@@ -218,14 +225,22 @@ export function Field({
       <label htmlFor={id}>{label}</label>
       {Children.map(children, (child) => {
         if (
-          isValidElement<{ id?: string }>(child) &&
+          isValidElement<{ id?: string; "aria-describedby"?: string }>(child) &&
           (child.type === NumberInput ||
             ["input", "select", "textarea"].includes(String(child.type)))
         ) {
-          return cloneElement(child, { id });
+          return cloneElement(child, {
+            id,
+            "aria-describedby": hint ? id + "-hint" : undefined,
+          });
         }
         return child;
       })}
+      {hint && (
+        <small id={id + "-hint"} className="muted">
+          {hint}
+        </small>
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ProjectHeader } from "@/components/project-header";
+import { shiftOf } from "@/lib/settings";
 import { loadProject } from "@/lib/project-page";
 
 export async function generateMetadata({
@@ -17,6 +18,7 @@ export default async function ProjectLayout({
     <>
       <ProjectHeader
         project={{ id: project.id, name: project.name }}
+        shift={shiftOf(project)}
         canEdit={canEdit}
       />
       {children}

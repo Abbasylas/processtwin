@@ -3,7 +3,8 @@ import { listRuns } from "@/lib/data/runs";
 import { listReports } from "@/lib/data/reports";
 import { listScenarios } from "@/lib/data/scenarios";
 import { loadProject } from "@/lib/project-page";
-import { comparisonVerdict } from "@/lib/verdict";
+import { advise } from "@/lib/advice";
+import { settingsOf } from "@/lib/settings";
 
 export default async function ScenariosPage({
   params,
@@ -22,21 +23,26 @@ export default async function ScenariosPage({
         scenario.id === option.scenarioId && scenario.runId === option.runId,
     ),
   );
+  const advice = latest?.comparison && advise(latest.comparison);
   return (
     <ScenarioBoard
       project={{
         id: project.id,
         resources: project.resources,
+        settings: settingsOf(project),
         question: project.demo?.question,
       }}
       scenarios={scenarios}
       runs={runs.filter((run) => used.has(run.id))}
       answer={
-        latest?.comparison && current
+        latest?.comparison && advice && current
           ? {
-              text: comparisonVerdict(latest.comparison),
+              title: advice.title,
+              text: [advice.summary, ...advice.money].join(" "),
               reportId: latest.id,
-              outdated: project.updated > latest.created,
+              outdated:
+                project.updated > latest.created ||
+                !latest.comparison.baseline.breakdown,
             }
           : undefined
       }

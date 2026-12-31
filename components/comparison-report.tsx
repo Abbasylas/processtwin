@@ -1,32 +1,22 @@
 "use client";
 import type { Report, ScenarioOutcome } from "@/lib/model";
 import { money } from "@/lib/format";
-import {
-  downloadComparison,
-  outcomeDifferences,
-} from "@/lib/comparison-report";
-import { comparisonVerdict, describeOption } from "@/lib/verdict";
+import { downloadComparison } from "@/lib/comparison-report";
+import { advise, comparablePlans, comparisonSettings } from "@/lib/advice";
+import { finance } from "@/lib/economics";
+import { goals } from "@/lib/settings";
+import { describeOption } from "@/lib/verdict";
+import { CostTable } from "./cost-table";
 import { LocalDate } from "./patterns";
 import { Button } from "./ui/button";
 
-function signed(value: number, digits = 1) {
-  const rounded = Number(value.toFixed(digits));
-  return (
-    (rounded > 0 ? "+" : rounded < 0 ? "−" : "") +
-    Math.abs(rounded).toFixed(digits)
-  );
-}
-function signedCost(value: number) {
-  const rounded = Number(value.toFixed(2));
-  return (
-    (rounded > 0 ? "+" : rounded < 0 ? "−" : "") + money(Math.abs(rounded))
-  );
-}
-function unitCost(outcome: ScenarioOutcome) {
-  return outcome.completed
-    ? money(outcome.cost / outcome.completed)
-    : "None finished";
-}
+/** One column of the comparison: how to read, show and rank a value. */
+type Measure = {
+  label: string;
+  value: (plan: ScenarioOutcome) => number | undefined;
+  show: (value: number) => string;
+  best: "low" | "high";
+};
 
 export function ComparisonReport({
   report,
@@ -37,91 +27,159 @@ export function ComparisonReport({
 }) {
   const comparison = report.comparison;
   if (!comparison) return null;
-  const { baseline, scenarios } = comparison;
-  const answer = comparisonVerdict(comparison);
+  const { baseline, scenarios, checks } = comparison;
+  const settings = comparisonSettings(comparison);
+  const advice = advise(comparison);
+  const plans = [baseline, ...scenarios];
+  const comparable = comparablePlans(comparison);
+  const cash = (value: number) => money(value, settings.currency);
+  const measures: Measure[] = [
+    {
+      label: "Finished",
+      value: (plan) => plan.completed,
+      show: (value) => value.toFixed(0),
+      best: "high",
+    },
+    {
+      label: "Left waiting",
+      value: (plan) => plan.waiting,
+      show: (value) => value.toFixed(0),
+      best: "low",
+    },
+    {
+      label: "Average wait",
+      value: (plan) => plan.averageWait,
+      show: (value) => value.toFixed(1) + " min",
+      best: "low",
+    },
+    {
+      label: "Cost per shift",
+      value: (plan) => plan.cost,
+      show: cash,
+      best: "low",
+    },
+    {
+      label: "Cost for each finished",
+      value: (plan) => finance(plan, settings).each,
+      show: cash,
+      best: "low",
+    },
+  ];
+  if (settings.valuePerItem !== undefined)
+    measures.push({
+      label: "Left after costs",
+      value: (plan) => finance(plan, settings).result,
+      show: cash,
+      best: "high",
+    });
+  const best = measures.map((measure) => {
+    const shown = comparable.flatMap((plan) => {
+      const value = measure.value(plan);
+      return value === undefined ? [] : [measure.show(value)];
+    });
+    const values = comparable.flatMap((plan) => measure.value(plan) ?? []);
+    // When every plan does equally well there is nothing to point out.
+    if (new Set(shown).size < 2) return undefined;
+    return measure.show(
+      measure.best === "low" ? Math.min(...values) : Math.max(...values),
+    );
+  });
+  const costed = plans.flatMap((plan) =>
+    plan.breakdown ? [{ ...plan, breakdown: plan.breakdown }] : [],
+  );
   return (
     <article className="report-detail comparison-report">
       <p className="muted">
         {organization}, <LocalDate value={report.created} />
       </p>
       <h2>{report.name}</h2>
-      <p className="answer">{answer}</p>
+      <section className="advice" aria-label="Recommendation">
+        <p className="muted">Recommendation</p>
+        <h3 className="answer">{advice.title}</h3>
+        <p>{advice.summary}</p>
+        {advice.money.map((text) => (
+          <p key={text}>{text}</p>
+        ))}
+        {checks && checks.tried > 1 && checks.agreed === checks.tried && (
+          <p>
+            The same plan came out best on all {checks.tried} simulated days
+            tested.
+          </p>
+        )}
+      </section>
+      {!!advice.cautions.length && (
+        <>
+          <h3>Before you decide</h3>
+          <ul className="notes">
+            {advice.cautions.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h3>How the plans compare</h3>
       <div className="table-scroll">
         <table>
           <thead>
             <tr>
               <th>Plan</th>
-              <th>Completed</th>
-              <th>Average wait</th>
-              <th>Time in use</th>
-              <th>Cost</th>
-              <th>Cost each</th>
-              <th>Left waiting</th>
+              {measures.map((measure) => (
+                <th key={measure.label}>{measure.label}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>
-                <strong>Current plan</strong>
-              </td>
-              <td>{baseline.completed}</td>
-              <td>{baseline.averageWait.toFixed(1)} min</td>
-              <td>{(baseline.utilization * 100).toFixed(1)}%</td>
-              <td>{money(baseline.cost)}</td>
-              <td>{unitCost(baseline)}</td>
-              <td>{baseline.waiting}</td>
-            </tr>
-            {scenarios.map((item) => {
-              const difference = outcomeDifferences(baseline, item);
-              return (
-                <tr key={item.runId}>
-                  <td>
-                    <strong>{item.name}</strong>
-                  </td>
-                  <td>
-                    {item.completed}
-                    <small className="report-delta">
-                      {signed(difference.completed, 0)}
-                    </small>
-                  </td>
-                  <td>
-                    {item.averageWait.toFixed(1)} min
-                    <small className="report-delta">
-                      {signed(difference.averageWait)} min
-                    </small>
-                  </td>
-                  <td>
-                    {(item.utilization * 100).toFixed(1)}%
-                    <small className="report-delta">
-                      {signed(difference.utilizationPoints)} points
-                    </small>
-                  </td>
-                  <td>
-                    {money(item.cost)}
-                    <small className="report-delta">
-                      {signedCost(difference.cost)}
-                    </small>
-                  </td>
-                  <td>
-                    {unitCost(item)}
-                    <small className="report-delta">
-                      {difference.costPerCompletion === null
-                        ? ""
-                        : signedCost(difference.costPerCompletion)}
-                    </small>
-                  </td>
-                  <td>
-                    {item.waiting}
-                    <small className="report-delta">
-                      {signed(difference.waiting, 0)}
-                    </small>
-                  </td>
-                </tr>
-              );
-            })}
+            {plans.map((plan) => (
+              <tr
+                key={plan.runId}
+                className={plan === advice.choice ? "chosen" : undefined}
+              >
+                <td>
+                  <strong>
+                    {plan === baseline ? "Current plan" : plan.name}
+                  </strong>
+                  {plan === advice.choice && (
+                    <small className="report-delta">Recommended</small>
+                  )}
+                  {!comparable.includes(plan) && (
+                    <small className="report-delta">Different demand</small>
+                  )}
+                </td>
+                {measures.map((measure, index) => {
+                  const value = measure.value(plan);
+                  if (value === undefined)
+                    return <td key={measure.label}>None finished</td>;
+                  const from = measure.value(baseline);
+                  const shown = measure.show(value);
+                  const change = from === undefined ? 0 : value - from;
+                  const amount = measure.show(Math.abs(change));
+                  return (
+                    <td key={measure.label}>
+                      {shown}
+                      {comparable.includes(plan) && shown === best[index] && (
+                        <span className="best">Best</span>
+                      )}
+                      {plan !== baseline && from !== undefined && (
+                        <small className="report-delta">
+                          {amount === measure.show(0)
+                            ? "Same"
+                            : (change > 0 ? "+" : "−") + amount}
+                        </small>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
+      {costed.length === plans.length && (
+        <>
+          <h3>Where the money goes</h3>
+          <CostTable plans={costed} />
+        </>
+      )}
       <h3>What was changed</h3>
       <div className="comparison-findings">
         {scenarios.map((item) => {
@@ -146,20 +204,31 @@ export function ComparisonReport({
               <p className="muted">
                 {changed.join(", ") || "Same settings as the current plan"}
               </p>
-              {describeOption(baseline, item) !== answer && (
-                <p>{describeOption(baseline, item)}</p>
-              )}
+              <p>{describeOption(baseline, item, settings)}</p>
             </section>
           );
         })}
       </div>
-      <h3>How this was measured</h3>
+      {!!advice.next.length && (
+        <>
+          <h3>What to test next</h3>
+          <ul className="notes">
+            {advice.next.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h3>How this was worked out</h3>
       <p>
-        Each plan ran for {baseline.config.minutes} simulated minutes with
-        random seed {baseline.config.seed}. The current plan had an arrival
-        every {baseline.config.interval} minutes. The average wait counts only
-        work that was started; work never reached is under “Left waiting”. Cost
-        covers busy hours and stock used.
+        The goal for this project is: {goals[settings.goal].toLowerCase()}
+        {settings.waitLimit !== undefined &&
+          ", with an average wait of at most " + settings.waitLimit + " minutes"}
+        . Each plan ran for {Number((baseline.config.minutes / 60).toFixed(2))}{" "}
+        simulated hours with an arrival about every {baseline.config.interval}{" "}
+        minutes and the same random arrivals. The average wait counts only work
+        that was started; the rest is under “Left waiting”. You can change the
+        costs and the goal under Process, Staff &amp; costs.
       </p>
       <p className="muted">
         This report keeps the figures from the day it was made, even if the

@@ -11,12 +11,12 @@ import { executeAutomation } from "../automation";
 import { layoutGraph } from "../graph";
 import {
   automationTemplate,
-  defaultConfig,
   uid,
   type Automation,
   type Execution,
   type Run,
 } from "../model";
+import { shiftOf } from "../settings";
 import type { AutomationChanges } from "../validation";
 import { assertCan, conflict, notFound, type WorkspaceContext } from "./context";
 import { getProject } from "./projects";
@@ -158,7 +158,7 @@ async function execute(
     workflow,
     {
       simulate: async () => {
-        const run = simulateRun(model, defaultConfig, workflow.name);
+        const run = simulateRun(model, shiftOf(model), workflow.name);
         runs.push(run);
         return run;
       },
@@ -172,7 +172,7 @@ async function execute(
                 capacity: resource.capacity + increase,
               })),
             },
-            baseline?.config ?? defaultConfig,
+            baseline?.config ?? shiftOf(model),
             workflow.name + ", capacity +" + increase,
           ),
         );
@@ -187,7 +187,7 @@ async function execute(
           ...shared,
           id: uid(),
           name: workflow.name,
-          interval: initialRun?.config.interval ?? defaultConfig.interval,
+          interval: initialRun?.config.interval ?? shiftOf(model).interval,
           capacity: (resource?.capacity ?? 1) + 1,
           resourceId: resource?.id,
         });

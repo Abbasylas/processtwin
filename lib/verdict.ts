@@ -1,12 +1,11 @@
 import { outcomeDifferences } from "./comparison-report";
 import { money } from "./format";
-import type { Report, Run, ScenarioOutcome } from "./model";
-
-type Comparison = NonNullable<Report["comparison"]>;
+import type { Run, ScenarioOutcome } from "./model";
+import { defaultSettings } from "./settings";
 
 const minutes = (value: number) => value.toFixed(1);
 /** Differences this small are noise, not a reason to choose a plan. */
-const similar = (from: number, to: number, floor: number) =>
+export const similar = (from: number, to: number, floor: number) =>
   Math.abs(to - from) <= Math.max(floor, Math.abs(from) * 0.01);
 
 function changes(baseline: ScenarioOutcome, option: ScenarioOutcome) {
@@ -31,6 +30,9 @@ const joinAnd = (parts: string[]) =>
 export function describeOption(
   baseline: ScenarioOutcome,
   option: ScenarioOutcome,
+  { currency, itemName } = defaultSettings,
+  /** Leave the cost out where it is explained separately. */
+  withCost = true,
 ) {
   const change = changes(baseline, option);
   const effects: string[] = [];
@@ -38,7 +40,8 @@ export function describeOption(
     effects.push(
       "finishes " +
         Math.abs(change.completed) +
-        (change.output > 0 ? " more" : " fewer") +
+        (change.output > 0 ? " more " : " fewer ") +
+        itemName +
         " (" +
         option.completed +
         " instead of " +
@@ -58,12 +61,13 @@ export function describeOption(
   // the queue left at the end shows the effect.
   else if (change.queue)
     effects.push(
-      "leaves " + option.waiting + " waiting instead of " + baseline.waiting,
+      "leaves " + (option.waiting || "none") + " waiting instead of " + baseline.waiting,
     );
   const spend = change.spend
     ? "for " +
-      money(Math.abs(change.cost)) +
-      (change.spend > 0 ? " more" : " less")
+      money(Math.abs(change.cost), currency) +
+      (change.spend > 0 ? " more" : " less") +
+      " a shift"
     : "at about the same cost";
   const demand =
     option.config.interval !== baseline.config.interval
@@ -78,45 +82,23 @@ export function describeOption(
   return (
     demand +
     (effects.length
-      ? joinAnd(effects) + ", " + spend + "."
+      ? joinAnd(effects) + (withCost ? ", " + spend : "") + "."
       : change.spend
-        ? "changes neither output nor waiting, " + spend + "."
+        ? "changes neither the output nor the wait" +
+          (withCost ? ", " + spend : "") +
+          "."
         : "makes no real difference.")
   );
-}
-
-/** The one-sentence answer to a comparison. */
-export function comparisonVerdict({ baseline, scenarios }: Comparison) {
-  // More arrivals finish more work without the plan being any better.
-  const comparable = scenarios.filter(
-    (option) => option.config.interval === baseline.config.interval,
-  );
-  if (!comparable.length)
-    return "These options change how busy it gets, so compare them with each other rather than with the current plan.";
-  const [best] = comparable
-    .filter((option) => {
-      const change = changes(baseline, option);
-      return (
-        change.output > 0 ||
-        (change.output === 0 && (change.wait || change.queue) < 0)
-      );
-    })
-    .sort(
-      (a, b) =>
-        b.completed - a.completed ||
-        a.averageWait - b.averageWait ||
-        a.waiting - b.waiting ||
-        a.cost - b.cost,
-    );
-  if (best) return describeOption(baseline, best);
-  if (comparable.length === 1) return describeOption(baseline, comparable[0]);
-  return "None of these options improves on the current plan.";
 }
 
 /** What happened in a single run. */
 export function describeRun(run: Run) {
   const waiting = run.frames.at(-1)?.waiting ?? 0;
-  const start = run.completed + " finished";
+  const start =
+    run.completed +
+    " " +
+    (run.breakdown?.settings ?? defaultSettings).itemName +
+    " finished";
   if (!waiting) return start + ", with nothing left waiting at the end.";
   return (
     start +

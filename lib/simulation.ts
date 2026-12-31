@@ -1,4 +1,5 @@
 import type { Frame, Project, Run, RunConfig, Step } from "./model";
+import { paidFor, settingsOf } from "./settings";
 
 type Event = {
   time: number;
@@ -12,6 +13,9 @@ export function simulate(
   config: RunConfig,
 ): Omit<Run, "id" | "name" | "created"> {
   const { minutes, interval, seed } = config;
+  const settings = settingsOf(project);
+  // Other costs are given per normal shift; a longer run takes its share.
+  const fixed = (settings.fixedCost * minutes) / settings.minutes;
   if (
     !Number.isInteger(minutes) ||
     minutes < 1 ||
@@ -29,7 +33,14 @@ export function simulate(
   const resources = new Map(
     project.resources.map((resource) => [
       resource.id,
-      { ...resource, active: 0, stock: resource.capacity },
+      {
+        ...resource,
+        paid: paidFor(resource),
+        active: 0,
+        stock: resource.capacity,
+        used: 0,
+        spent: 0,
+      },
     ]),
   );
   for (const resource of resources.values()) {
@@ -131,9 +142,19 @@ export function simulate(
     for (const resource of resources.values()) {
       if (resource.kind !== "Inventory") {
         busy += resource.active * elapsed;
-        cost += (resource.active * resource.hourlyCost * elapsed) / 60;
+        resource.used += resource.active * elapsed;
+        const paid =
+          resource.paid === "shift" ? resource.capacity : resource.active;
+        const rate =
+          resource.kind === "People"
+            ? resource.hourlyCost * (1 + settings.payrollExtra / 100)
+            : resource.hourlyCost;
+        const amount = (paid * rate * elapsed) / 60;
+        resource.spent += amount;
+        cost += amount;
       }
     }
+    cost += (fixed * elapsed) / minutes;
     clock = time;
   }
   function schedule(event: Event) {
@@ -178,7 +199,10 @@ export function simulate(
     if (resource) resource.active++;
     if (inventory) {
       inventory.stock -= step.units ?? 1;
-      cost += (step.units ?? 1) * (inventory.unitCost ?? 0);
+      const amount = (step.units ?? 1) * (inventory.unitCost ?? 0);
+      inventory.used += step.units ?? 1;
+      inventory.spent += amount;
+      cost += amount;
     }
     active++;
     nodeState[step.id].active++;
@@ -282,5 +306,27 @@ export function simulate(
     utilization: capacity ? busy / (capacity * minutes) : 0,
     bottleneck: bottleneck?.[1] > 0 ? bottleneck[0] : "None observed",
     graph: structuredClone(project.graph),
+    breakdown: {
+      settings,
+      fixed,
+      resources: [...resources.values()].map((item) => ({
+        id: item.id,
+        name: item.name,
+        kind: item.kind,
+        capacity: item.capacity,
+        rate: item.kind === "Inventory" ? (item.unitCost ?? 0) : item.hourlyCost,
+        paid: item.paid,
+        used: item.used,
+        busy:
+          item.kind === "Inventory"
+            ? 0
+            : item.used / (item.capacity * minutes),
+        cost: item.spent,
+        ranOut: waitingEvents.some(
+          ({ step }) =>
+            step.inventoryId === item.id && item.stock < (step.units ?? 1),
+        ),
+      })),
+    },
   };
 }

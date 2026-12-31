@@ -8,8 +8,12 @@ const topics = [
     "Open a project and arrange its steps from arrival to exit. Drag from the right edge of one step to the left edge of the next to connect them. Every arrival needs a path to an exit.",
   ],
   [
-    "Set people, equipment and stock",
-    "Under Resources, say how many people or machines can work at once and what they cost per hour. Stock runs down as it is used and is not refilled during a run. Then select a step and choose what it needs.",
+    "Set staff, equipment and stock",
+    "Under Staff & costs, say how many people or machines can work at once, what they cost per hour, and whether you pay for the whole shift or only time in use. Stock runs down as it is used and is not refilled during a run. Then select a step and choose what it needs.",
+  ],
+  [
+    "State your costs and goal",
+    "Also under Staff & costs: your currency, employer costs, rent and other costs, shift length, demand, what each finished item earns, and what matters most to you. Reports use these to recommend a plan.",
   ],
   [
     "Split the flow",
@@ -21,11 +25,11 @@ const topics = [
   ],
   [
     "Read the result",
-    "Average wait counts only work that was started. Work still queued at the end is shown separately. Cost covers the hours people and equipment were busy, plus stock used.",
+    "Average wait counts only work that was started. Work still queued at the end is shown separately. Cost covers paid hours, employer costs, stock used and your other costs. Open “Where the money goes” to see each sum.",
   ],
   [
     "Compare options",
-    "Under Scenarios, each option changes one resource or the arrival rate. Comparing runs today’s process and every option under the same conditions, then saves a report.",
+    "Under Scenarios, each option changes one resource or the arrival rate. Comparing runs today’s process and every option under the same conditions, then saves a report. It recommends a plan, repeats the test on other random days, and suggests what to try next.",
   ],
   [
     "Automate a reaction",

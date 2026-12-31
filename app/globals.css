@@ -887,6 +887,62 @@ fieldset {
   margin-bottom: 4px;
 }
 
+.advice {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  margin: 18px 0 8px;
+  padding-left: 18px;
+  border-left: 3px solid var(--brand);
+}
+.report-detail .advice .answer {
+  margin: 0;
+}
+.answer-block p:not(.muted) {
+  max-width: 68ch;
+  margin-top: 8px;
+}
+.notes {
+  display: grid;
+  gap: 6px;
+  max-width: 68ch;
+  padding-left: 18px;
+  list-style: disc;
+}
+.best {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 550;
+}
+.chosen td:first-child .report-delta {
+  color: var(--brand);
+}
+.total td {
+  font-weight: 600;
+}
+.cost-details {
+  margin-bottom: 18px;
+}
+.cost-summary {
+  max-width: 68ch;
+  margin: 28px 0 8px;
+}
+.settings-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  align-items: start;
+  gap: 16px 24px;
+  margin-top: 28px;
+}
+.settings-group legend {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
 /* Accounts */
 .auth-page {
   display: grid;

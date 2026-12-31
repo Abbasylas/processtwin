@@ -14,7 +14,7 @@ import {
 } from "@/lib/actions";
 import type { RunSummary } from "@/lib/data/runs";
 import { money } from "@/lib/format";
-import { defaultConfig, type Resource, type Scenario } from "@/lib/model";
+import type { Resource, Scenario, Settings } from "@/lib/model";
 import { ConfirmDialog, Dialog, Empty, Field, NumberInput } from "./patterns";
 import { SaveStatus } from "./save-status";
 import { Button } from "./ui/button";
@@ -29,12 +29,13 @@ export function ScenarioBoard({
   project: {
     id: string;
     resources: Resource[];
+    settings: Settings;
     question?: string;
   };
   scenarios: Scenario[];
   runs: RunSummary[];
   /** The latest comparison, while it still matches these options. */
-  answer?: { text: string; reportId: string; outdated: boolean };
+  answer?: { title: string; text: string; reportId: string; outdated: boolean };
   canEdit: boolean;
 }) {
   const router = useRouter();
@@ -57,8 +58,9 @@ export function ScenarioBoard({
         <div>
           <h2>{project.question ?? "What could you change?"}</h2>
           <p className="muted">
-            Every option runs for {defaultConfig.minutes} minutes with the same
-            random seed, so the differences come from your changes.
+            Every option runs for {Number((project.settings.minutes / 60).toFixed(2))}{" "}
+            hours with the same random arrivals, so the differences come from
+            your changes.
           </p>
         </div>
         {canEdit && (
@@ -83,10 +85,11 @@ export function ScenarioBoard({
       </div>
       {answer && (
         <div className="answer-block">
-          <p className="answer">{answer.text}</p>
+          <h3 className="answer">{answer.title}</h3>
+          <p>{answer.text}</p>
           <p className="muted">
             {answer.outdated &&
-              "The process has changed since this comparison. "}
+              "This is out of date. Press Compare options for current figures. "}
             <Link href={"/projects/" + project.id + "/reports/" + answer.reportId}>
               Read the full report
             </Link>
@@ -115,10 +118,10 @@ export function ScenarioBoard({
             <thead>
               <tr>
                 <th>Option</th>
-                <th>Completed</th>
+                <th>Finished</th>
                 <th>Average wait</th>
                 <th>Time in use</th>
-                <th>Cost</th>
+                <th>Cost per shift</th>
               </tr>
             </thead>
             <tbody>
@@ -132,7 +135,7 @@ export function ScenarioBoard({
                         <td>{result.completed}</td>
                         <td>{result.averageWait.toFixed(1)} min</td>
                         <td>{(result.utilization * 100).toFixed(1)}%</td>
-                        <td>{money(result.cost)}</td>
+                        <td>{money(result.cost, project.settings.currency)}</td>
                       </>
                     ) : (
                       <td colSpan={4} className="muted">

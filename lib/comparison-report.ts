@@ -1,11 +1,14 @@
+import { defaultSettings } from "./settings";
 import {
   uid,
   type Project,
   type Run,
   type Scenario,
   type Report,
+  type Resource,
   type ScenarioOutcome,
 } from "./model";
+import { finance } from "./economics";
 import { applyScenario } from "./scenario-model";
 
 export type ScenarioResult = { scenario: Scenario; result: Run };
@@ -27,6 +30,7 @@ function outcome(
     cost: run.cost,
     waiting: run.frames.at(-1)?.waiting ?? 0,
     bottleneck: run.bottleneck,
+    breakdown: run.breakdown,
   };
 }
 
@@ -94,6 +98,14 @@ export function comparisonCsv(report: Report) {
   if (!report.comparison)
     throw new Error("This report has no comparison results.");
   const { baseline, scenarios } = report.comparison;
+  const settings = baseline.breakdown?.settings ?? defaultSettings;
+  const { currency } = settings;
+  const spent = (item: ScenarioOutcome, kind: Resource["kind"]) =>
+    item.breakdown
+      ? item.breakdown.resources
+          .filter((resource) => resource.kind === kind)
+          .reduce((sum, resource) => sum + resource.cost, 0)
+      : "Not recorded";
   const rows: (string | number)[][] = [
     [
       "Scenario",
@@ -107,12 +119,17 @@ export function comparisonCsv(report: Report) {
       "Change in wait (min)",
       "Utilization (%)",
       "Change in utilization (percentage points)",
-      "Operating cost (USD)",
-      "Change in cost (USD)",
-      "Cost per completion (USD)",
-      "Change in cost per completion (USD)",
+      "Total cost (" + currency + ")",
+      "Change in cost (" + currency + ")",
+      "Cost per completion (" + currency + ")",
+      "Change in cost per completion (" + currency + ")",
       "Waiting at end",
       "Bottleneck",
+      "People (" + currency + ")",
+      "Equipment (" + currency + ")",
+      "Stock (" + currency + ")",
+      "Other costs (" + currency + ")",
+      "Left after costs (" + currency + ")",
     ],
     ...[baseline, ...scenarios].map((item) => {
       const difference = outcomeDifferences(baseline, item);
@@ -136,6 +153,11 @@ export function comparisonCsv(report: Report) {
         difference.costPerCompletion ?? "Not available",
         item.waiting,
         item.bottleneck,
+        spent(item, "People"),
+        spent(item, "Equipment"),
+        spent(item, "Inventory"),
+        item.breakdown?.fixed ?? "Not recorded",
+        finance(item, settings).result ?? "Value of an item not set",
       ];
     }),
   ];

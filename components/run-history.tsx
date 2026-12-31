@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   flexRender,
   getCoreRowModel,
@@ -15,7 +15,7 @@ import type { RunSummary } from "@/lib/data/runs";
 import { money } from "@/lib/format";
 import { Empty, LocalDate } from "./patterns";
 
-const columns: ColumnDef<RunSummary>[] = [
+const columnsIn = (currency: string): ColumnDef<RunSummary>[] => [
   {
     accessorKey: "name",
     header: "Run",
@@ -39,19 +39,26 @@ const columns: ColumnDef<RunSummary>[] = [
   {
     accessorKey: "cost",
     header: "Cost",
-    cell: ({ row }) => money(row.original.cost),
+    cell: ({ row }) => money(row.original.cost, currency),
   },
   {
     id: "unitCost",
     accessorFn: (run) => (run.completed ? run.cost / run.completed : Infinity),
     header: "Cost each",
     cell: ({ row: { original } }) =>
-      original.completed ? money(original.cost / original.completed) : "None",
+      original.completed ? money(original.cost / original.completed, currency) : "None",
   },
   { accessorKey: "bottleneck", header: "Longest queue at" },
 ];
 
-export function RunHistory({ runs }: { runs: RunSummary[] }) {
+export function RunHistory({
+  runs,
+  currency,
+}: {
+  runs: RunSummary[];
+  currency: string;
+}) {
+  const columns = useMemo(() => columnsIn(currency), [currency]);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [filter, setFilter] = useState("");
   const table = useReactTable({

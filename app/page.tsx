@@ -4,12 +4,17 @@ import { Brand } from "@/components/patterns";
 import { createExamples } from "@/lib/examples";
 import type { Run } from "@/lib/model";
 import { getSession } from "@/lib/session";
-import { comparisonVerdict } from "@/lib/verdict";
+import { settingsOf } from "@/lib/settings";
+import { describeOption } from "@/lib/verdict";
 
 // The figures on this page come from the same engine people use inside.
 const examples = createExamples();
 const { comparison } = examples.reports[0];
-const answer = comparisonVerdict(comparison!);
+const answer = describeOption(
+  comparison!.baseline,
+  comparison!.scenarios[0],
+  settingsOf(examples.projects[0]),
+);
 const [before, after] = [
   comparison!.baseline.runId,
   comparison!.scenarios[0].runId,

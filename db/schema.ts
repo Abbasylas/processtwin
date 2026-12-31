@@ -19,6 +19,8 @@ import type {
   Report,
   Resource,
   RunConfig,
+  Breakdown,
+  Settings,
 } from "../lib/model";
 import { organization, user } from "./auth-schema";
 
@@ -46,6 +48,8 @@ export const project = pgTable(
     status: text("status").$type<Project["status"]>().notNull(),
     graph: jsonb("graph").$type<Graph>().notNull(),
     resources: jsonb("resources").$type<Resource[]>().notNull(),
+    // Missing on projects from before companies could state their costs.
+    settings: jsonb("settings").$type<Settings>(),
     demo: jsonb("demo").$type<Project["demo"]>(),
     // Raised on every save so a stale editor cannot overwrite newer work.
     version: integer("version").notNull().default(1),
@@ -73,6 +77,7 @@ export const run = pgTable(
     bottleneck: text("bottleneck").notNull(),
     frames: jsonb("frames").$type<Frame[]>().notNull(),
     graph: jsonb("graph").$type<Graph>(),
+    breakdown: jsonb("breakdown").$type<Breakdown>(),
     createdAt: createdAt(),
   },
   (table) => [index("run_project_idx").on(table.projectId, table.createdAt)],

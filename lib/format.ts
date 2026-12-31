@@ -6,11 +6,14 @@ export const shortDate = (date: string, timeZone = "UTC") =>
     day: "numeric",
     timeZone,
   }).format(new Date(date));
-export const money = (value: number) =>
+export const money = (value: number, currency = "USD") =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency }).format(value);
+/** For estimates, where cents would suggest too much precision. */
+export const roundMoney = (value: number, currency = "USD") =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
+    currency,
+    maximumFractionDigits: 0,
   }).format(value);
 
 export function downloadRun(run: Run) {

@@ -1,8 +1,11 @@
 import { z } from "zod";
-import { industries, type Graph } from "./model";
+import { industries, type Graph, type Settings } from "./model";
+import { currencies, goals } from "./settings";
 
 const id = z.string().min(1).max(100);
 const name = z.string().trim().min(2, "Use at least two characters.").max(120);
+
+const amount = z.number().min(0).max(1_000_000_000);
 
 const graphOf = <const K extends readonly [string, ...string[]]>(kinds: K) =>
   z.object({
@@ -72,9 +75,23 @@ export const projectChanges = z.object({
         capacity: z.number().int().min(0).max(1_000_000),
         hourlyCost: z.number().min(0),
         unitCost: z.number().min(0).optional(),
+        paid: z.enum(["shift", "busy"]).optional(),
       }),
     )
     .max(50),
+  settings: z.object({
+    currency: z.enum(currencies),
+    itemName: z.string().trim().min(1, "Say what one item of work is called.").max(40),
+    minutes: z.number().int().min(1).max(10080),
+    interval: z.number().min(0.25).max(10080),
+    workdays: z.number().int().min(1).max(31),
+    fixedCost: amount,
+    payrollExtra: z.number().min(0).max(500),
+    valuePerItem: amount.optional(),
+    lossPerWaiting: amount.optional(),
+    goal: z.enum(Object.keys(goals) as [Settings["goal"], ...Settings["goal"][]]),
+    waitLimit: z.number().min(0).max(10080).optional(),
+  }),
 });
 export const runRequest = z.object({
   projectId: id,
@@ -102,6 +119,9 @@ export const reference = id;
 
 // Editors work with the general graph type; the schemas above check its kinds.
 type WithGraph<T> = Omit<T, "graph"> & { graph: Graph };
-export type ProjectChanges = WithGraph<z.infer<typeof projectChanges>>;
+export type ProjectChanges = Omit<
+  WithGraph<z.infer<typeof projectChanges>>,
+  "settings"
+> & { settings: Settings };
 export type ScenarioChanges = z.infer<typeof scenarioChanges>;
 export type AutomationChanges = WithGraph<z.infer<typeof automationChanges>>;

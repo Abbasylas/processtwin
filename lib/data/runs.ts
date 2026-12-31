@@ -7,7 +7,7 @@ import { assertCan, notFound, UserError, type WorkspaceContext } from "./context
 import { getProject } from "./projects";
 
 /** A run without its frames, which are large and only needed for playback. */
-export type RunSummary = Omit<Run, "frames" | "graph"> & { waiting: number };
+export type RunSummary = Omit<Run, "frames" | "graph" | "breakdown"> & { waiting: number };
 
 const summary = {
   id: run.id,
@@ -133,10 +133,11 @@ export async function getRun(
       and(eq(run.id, id), eq(run.organizationId, context.organizationId)),
     );
   if (!row) return null;
-  const { createdAt, graph, organizationId: _, waiting: __, ...rest } = row;
+  const { createdAt, graph, breakdown, organizationId: _, waiting: __, ...rest } = row;
   return {
     ...rest,
     graph: graph ?? undefined,
+    breakdown: breakdown ?? undefined,
     created: createdAt.toISOString(),
   };
 }

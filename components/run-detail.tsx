@@ -17,6 +17,7 @@ import { createReportAction } from "@/lib/actions";
 import { downloadRun, money } from "@/lib/format";
 import type { Resource, Run } from "@/lib/model";
 import { describeRun } from "@/lib/verdict";
+import { CostTable } from "./cost-table";
 import { PlaybackGraph } from "./playback-graph";
 import { Button } from "./ui/button";
 
@@ -84,7 +85,7 @@ export function RunDetail({
           ["Completed", run.completed],
           ["Average wait", run.averageWait.toFixed(1) + " min"],
           ["Time in use", (run.utilization * 100).toFixed(1) + "%"],
-          ["Cost", money(run.cost)],
+          ["Cost", money(run.cost, run.breakdown?.settings.currency)],
         ].map(([label, value]) => (
           <div className="metric" key={label}>
             <dt className="muted">{label}</dt>
@@ -92,6 +93,21 @@ export function RunDetail({
           </div>
         ))}
       </dl>
+      {run.breakdown && (
+        <details className="cost-details">
+          <summary>Where the money goes</summary>
+          <CostTable
+            plans={[
+              {
+                ...run,
+                name: "This run",
+                waiting: run.frames.at(-1)?.waiting ?? 0,
+                breakdown: run.breakdown,
+              },
+            ]}
+          />
+        </details>
+      )}
       <div
         className="chart-wrap"
         style={{ height: 230 }}

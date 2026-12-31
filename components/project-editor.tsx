@@ -24,10 +24,12 @@ import {
   type Resource,
   type Step,
 } from "@/lib/model";
+import { settingsOf } from "@/lib/settings";
 import { useAutosave } from "@/hooks/use-autosave";
 import { saveProjectAction } from "@/lib/actions";
 import type { StoredProject } from "@/lib/data/projects";
 import { Button } from "./ui/button";
+import { CostSettings } from "./cost-settings";
 import { ResourceTable } from "./resource-table";
 import { SaveStatus } from "./save-status";
 import { Field, NumberInput } from "./patterns";
@@ -691,6 +693,7 @@ export function ProjectEditor({
       description: initial.description,
       graph: initial.graph,
       resources: initial.resources,
+      settings: settingsOf(initial),
     },
     initial.version,
     (next, version) => saveProjectAction({ id: initial.id, version, ...next }),
@@ -711,7 +714,7 @@ export function ProjectEditor({
                 )
               }
             >
-              {name[0].toUpperCase() + name.slice(1)}
+              {{ map: "Map", resources: "Staff & costs", details: "Details" }[name]}
             </button>
           ))}
         </div>
@@ -728,7 +731,9 @@ export function ProjectEditor({
         </section>
       )}
       {tab === "resources" && (
+        <>
         <ResourceTable
+          currency={project.settings.currency}
           resources={project.resources}
           readOnly={!canEdit}
           change={(resources) => {
@@ -754,6 +759,13 @@ export function ProjectEditor({
             });
           }}
         />
+        <CostSettings
+          settings={project.settings}
+          resources={project.resources}
+          readOnly={!canEdit}
+          change={(settings) => update({ ...project, settings })}
+        />
+        </>
       )}
       {tab === "details" && (
         <fieldset disabled={!canEdit} className="form narrow">

@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { project, scenario } from "../../db/schema";
+import { defaultSettings, settingsOf } from "../settings";
 import { projectTemplate, uid, type Industry, type Project } from "../model";
 import type { ProjectChanges } from "../validation";
 import { assertCan, conflict, notFound, type WorkspaceContext } from "./context";
@@ -49,6 +50,7 @@ export async function getProject(
     status: row.status,
     graph: row.graph,
     resources: row.resources,
+    settings: row.settings ?? undefined,
     demo: row.demo ?? undefined,
     version: row.version,
     updated: row.updatedAt.toISOString(),
@@ -64,6 +66,7 @@ export async function createProject(
   await db.insert(project).values({
     ...input,
     ...projectTemplate(input.industry),
+    settings: defaultSettings,
     id,
     organizationId: context.organizationId,
     status: "Draft",
@@ -76,16 +79,38 @@ export async function saveProject(
   { id, version, ...changes }: ProjectChanges,
 ) {
   assertCan(context, "write");
-  const [saved] = await db
-    .update(project)
-    .set({
-      ...changes,
-      version: sql`${project.version} + 1`,
-      updatedAt: new Date(),
-    })
-    .where(and(owned(context, id), eq(project.version, version)))
-    .returning({ version: project.version });
-  if (saved) return saved.version;
+  const saved = await db.transaction(async (tx) => {
+    const [before] = await tx
+      .select({ settings: project.settings })
+      .from(project)
+      .where(and(owned(context, id), eq(project.version, version)))
+      .for("update");
+    if (!before) return null;
+    // Options that follow the project's normal demand keep following it.
+    const from = settingsOf({ settings: before.settings ?? undefined }).interval;
+    if (changes.settings.interval !== from)
+      await tx
+        .update(scenario)
+        .set({ interval: changes.settings.interval, runId: null })
+        .where(
+          and(
+            eq(scenario.projectId, id),
+            eq(scenario.organizationId, context.organizationId),
+            eq(scenario.interval, from),
+          ),
+        );
+    const [row] = await tx
+      .update(project)
+      .set({
+        ...changes,
+        version: sql`${project.version} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(owned(context, id))
+      .returning({ version: project.version });
+    return row.version;
+  });
+  if (saved !== null) return saved;
   throw (await getProject(context, id)) ? conflict() : notFound("project");
 }
 

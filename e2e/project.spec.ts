@@ -36,11 +36,30 @@ test("edit, run, compare and find it all again after a refresh", async ({
   await page.getByRole("link", { name: "Scenarios" }).click();
   await expect(page.getByText(/“Two specialists” finishes/)).toBeVisible();
   const option = page.getByLabel(/^How many/).last();
+  await expect(
+    page.getByRole("heading", { name: "Choose “Two specialists”" }),
+  ).toBeVisible();
   await option.fill("3");
   await page.getByRole("button", { name: "Compare options" }).click();
   await expect(page).toHaveURL(/\/reports\/[\w-]+$/);
   await page.reload();
   await expect(page.getByText(/→ 3/).first()).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Recommendation" }),
+  ).toContainText("a shift");
+  await expect(page.getByText("3 × 8 h × $30.00")).toBeVisible();
+
+  // The company's own costs change the next comparison.
+  await page.getByRole("link", { name: "Process", exact: true }).click();
+  await page.getByRole("button", { name: "Staff & costs" }).click();
+  await page.getByLabel("Currency").selectOption("EUR");
+  await page.getByLabel("Other costs per shift").fill("100");
+  await page.getByLabel(/^Earned for each/).fill("8");
+  await page.getByRole("link", { name: "Scenarios" }).click();
+  await page.getByRole("button", { name: "Compare options" }).click();
+  await expect(page).toHaveURL(/\/reports\/[\w-]+$/);
+  await expect(page.getByText("€100.00").first()).toBeVisible();
+  await expect(page.getByText("Left after costs").first()).toBeVisible();
 
   await page.getByRole("link", { name: "Automations" }).click();
   await page.getByRole("button", { name: "Run now" }).first().click();
@@ -111,7 +130,7 @@ test("deleting asks first or can be undone", async ({ page }) => {
   await expect(connections).toBeVisible();
   await expect(page.getByText("All changes saved")).toBeVisible();
 
-  await page.getByRole("button", { name: "Resources" }).click();
+  await page.getByRole("button", { name: "Staff & costs" }).click();
   await page.reload();
   await expect(page.getByLabel("Resource name")).toBeVisible();
 

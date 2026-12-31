@@ -1,6 +1,7 @@
 import { RunHistory } from "@/components/run-history";
 import { WaitTrend } from "@/components/wait-trend";
 import { listRuns } from "@/lib/data/runs";
+import { settingsOf } from "@/lib/settings";
 import { loadProject } from "@/lib/project-page";
 
 export default async function RunsPage({
@@ -11,7 +12,7 @@ export default async function RunsPage({
   return (
     <>
       {runs.length > 1 && <WaitTrend runs={runs} />}
-      <RunHistory runs={runs} />
+      <RunHistory currency={settingsOf(project).currency} runs={runs} />
     </>
   );
 }

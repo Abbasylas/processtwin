@@ -9,6 +9,7 @@ import * as reports from "../lib/data/reports";
 import * as runs from "../lib/data/runs";
 import * as scenarios from "../lib/data/scenarios";
 import * as workspaces from "../lib/data/workspaces";
+import { settingsOf } from "../lib/settings";
 import { defaultConfig, uid } from "../lib/model";
 
 const people: string[] = [];
@@ -35,9 +36,10 @@ const example = async (context: WorkspaceContext, name = "Support") =>
     item.name.startsWith(name),
   )!;
 const editable = async (context: WorkspaceContext, id: string) => {
-  const { version, name, description, graph, resources } =
-    (await projects.getProject(context, id))!;
-  return { id, version, name, description, graph, resources };
+  const project = (await projects.getProject(context, id))!;
+  const { version, name, description, graph, resources } = project;
+  const settings = settingsOf(project);
+  return { id, version, name, description, graph, resources, settings };
 };
 
 afterAll(async () => {
@@ -180,6 +182,37 @@ describe("working on a project", () => {
       projects.saveProject(context, { ...changes, name: "Stale save" }),
     ).rejects.toThrow(/Someone else/);
     expect((await projects.getProject(context, id))?.name).toBe("First save");
+  });
+
+  it("uses the company's own costs and keeps options on its normal demand", async () => {
+    const context = await workspace();
+    const { id } = await example(context);
+    const changes = await editable(context, id);
+    await projects.saveProject(context, {
+      ...changes,
+      settings: {
+        ...changes.settings,
+        currency: "EUR",
+        interval: 5,
+        fixedCost: 50,
+        valuePerItem: 10,
+      },
+    });
+    const options = await scenarios.listScenarios(context, id);
+    expect(options.map((item) => item.interval)).toEqual([5, 5]);
+    const report = await reports.getReport(
+      context,
+      await scenarios.compareScenarios(context, id),
+    );
+    const { baseline, checks } = report!.comparison!;
+    expect(baseline.config.interval).toBe(5);
+    expect(baseline.breakdown).toMatchObject({
+      fixed: 50,
+      settings: { currency: "EUR", valuePerItem: 10 },
+    });
+    // One person at 30 an hour for eight hours, plus the other costs.
+    expect(baseline.cost).toBeCloseTo(290);
+    expect(checks?.tried).toBeGreaterThan(1);
   });
 
   it("gives a copy its own scenarios", async () => {

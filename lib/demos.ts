@@ -1,3 +1,4 @@
+import { defaultSettings } from "./settings";
 import { simulate } from "./simulation";
 import { applyScenario } from "./scenario-model";
 import {
@@ -19,6 +20,7 @@ export function createDecisionDemos() {
   const support: Project = {
     id: "demo-v2-support",
     name: "Support surge",
+    settings: { ...defaultSettings, itemName: "requests" },
     industry: "Customer support",
     description:
       "A shared specialist team handles simple and complex requests. Would a second specialist clear the backlog?",
@@ -109,6 +111,12 @@ export function createDecisionDemos() {
   const packing: Project = {
     id: "demo-v2-packing",
     name: "Parcel packing",
+    settings: {
+      ...defaultSettings,
+      itemName: "orders",
+      goal: "profit",
+      valuePerItem: 5,
+    },
     industry: "Warehousing",
     description:
       "Orders stop when boxes run out, even while packers are available. Compare 40 boxes with enough stock for the shift.",
@@ -206,6 +214,11 @@ export function createDecisionDemos() {
   const clinic: Project = {
     id: "demo-v2-clinic",
     name: "Clinic registration",
+    settings: {
+      ...defaultSettings,
+      itemName: "patients",
+      waitLimit: 15,
+    },
     industry: "Healthcare administration",
     description:
       "A fast check-in desk feeds a slower insurance-review step. Compare adding another receptionist with adding review capacity.",

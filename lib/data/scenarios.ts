@@ -2,7 +2,9 @@ import { and, asc, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { report, scenario } from "../../db/schema";
 import { createComparisonReport } from "../comparison-report";
-import { defaultConfig, uid, type Scenario } from "../model";
+import { uid, type Scenario } from "../model";
+import { checkAdvice } from "../advice-check";
+import { settingsOf, shiftOf } from "../settings";
 import { applyScenario } from "../scenario-model";
 import type { ScenarioChanges } from "../validation";
 import { assertCan, notFound, UserError, type WorkspaceContext } from "./context";
@@ -61,7 +63,7 @@ export async function createScenario(
     ...input,
     id,
     organizationId: context.organizationId,
-    interval: defaultConfig.interval,
+    interval: settingsOf(model).interval,
     capacity: resource.capacity,
     resourceId: resource.id,
   });
@@ -98,16 +100,18 @@ export async function compareScenarios(
   const scenarios = await listScenarios(context, projectId);
   if (!scenarios.length)
     throw new UserError("Add a scenario before comparing.");
-  const baseline = simulateRun(model, defaultConfig, "Current plan");
+  const baseline = simulateRun(model, shiftOf(model), "Current plan");
   const results = scenarios.map((item) => ({
     scenario: item,
     result: simulateRun(
       applyScenario(model, item),
-      { ...defaultConfig, interval: item.interval },
+      { ...shiftOf(model), interval: item.interval },
       item.name,
     ),
   }));
   const created = createComparisonReport(model, baseline, results);
+  const comparison = created.comparison!;
+  comparison.checks = checkAdvice(model, scenarios, comparison);
   await db.transaction(async (tx) => {
     await insertRuns(tx, context, projectId, [
       baseline,
@@ -119,7 +123,7 @@ export async function compareScenarios(
       projectId,
       runId: baseline.id,
       name: created.name,
-      comparison: created.comparison,
+      comparison,
       createdAt: new Date(created.created),
     });
     // Skip any scenario somebody edited while this was running.

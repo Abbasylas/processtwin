@@ -51,6 +51,51 @@ export type Resource = {
   capacity: number;
   hourlyCost: number;
   unitCost?: number;
+  /** Whether time is paid for the whole shift or only while in use. */
+  paid?: "shift" | "busy";
+};
+/** What a company tells us about its own costs, days and priorities. */
+export type Settings = {
+  currency: string;
+  /** What one unit of work is called, in the plural: orders, patients. */
+  itemName: string;
+  /** Length of a normal shift. */
+  minutes: number;
+  /** Average minutes between arrivals on a normal day. */
+  interval: number;
+  /** Working days in a month. */
+  workdays: number;
+  /** Rent, software and other costs of one shift. */
+  fixedCost: number;
+  /** Employer costs on top of wages, as a percentage. */
+  payrollExtra: number;
+  /** What each finished item brings in. */
+  valuePerItem?: number;
+  /** What each item still waiting at the end costs. */
+  lossPerWaiting?: number;
+  goal: "keep-up" | "profit" | "cost-each" | "wait";
+  /** The longest acceptable average wait, in minutes. */
+  waitLimit?: number;
+};
+/** Where a run's cost came from, with the settings it was based on. */
+export type Breakdown = {
+  settings: Settings;
+  fixed: number;
+  resources: {
+    id: string;
+    name: string;
+    kind: Resource["kind"];
+    capacity: number;
+    rate: number;
+    paid: "shift" | "busy";
+    /** Minutes in use, or units of stock. */
+    used: number;
+    /** Share of the available time in use, from 0 to 1. */
+    busy: number;
+    cost: number;
+    /** Work was left waiting because this stock was gone. */
+    ranOut: boolean;
+  }[];
 };
 export type Project = {
   id: string;
@@ -69,6 +114,7 @@ export type Project = {
     alternativeScenarioId: string;
   };
   resources: Resource[];
+  settings?: Settings;
 };
 export type RunConfig = { minutes: number; interval: number; seed: number };
 export type Frame = {
@@ -96,6 +142,7 @@ export type Run = {
   utilization: number;
   bottleneck: string;
   graph?: Graph;
+  breakdown?: Breakdown;
 };
 export type Scenario = {
   resourceId?: string;
@@ -262,6 +309,7 @@ export type ScenarioOutcome = {
   cost: number;
   waiting: number;
   bottleneck: string;
+  breakdown?: Breakdown;
 };
 export type Report = {
   id: string;
@@ -273,5 +321,7 @@ export type Report = {
     projectName: string;
     baseline: ScenarioOutcome;
     scenarios: ScenarioOutcome[];
+    /** How many simulated days were tried, and how many gave this advice. */
+    checks?: { tried: number; agreed: number };
   };
 };

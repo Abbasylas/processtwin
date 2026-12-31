@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useAction } from "@/hooks/use-action";
 import { flushPendingSaves } from "@/hooks/use-autosave";
 import { runProjectAction } from "@/lib/actions";
-import { defaultConfig } from "@/lib/model";
+import type { RunConfig } from "@/lib/model";
 import { Dialog, Field } from "./patterns";
 import { Button } from "./ui/button";
 
@@ -21,9 +21,12 @@ const tabs = [
 
 export function ProjectHeader({
   project,
+  shift,
   canEdit,
 }: {
   project: { id: string; name: string };
+  /** The project’s normal shift, offered as the starting point. */
+  shift: RunConfig;
   canEdit: boolean;
 }) {
   const pathname = usePathname();
@@ -93,7 +96,7 @@ export function ProjectHeader({
               <input
                 type="number"
                 name="minutes"
-                defaultValue={defaultConfig.minutes}
+                defaultValue={shift.minutes}
                 min={1}
                 max={10080}
                 required
@@ -103,9 +106,9 @@ export function ProjectHeader({
               <input
                 type="number"
                 name="interval"
-                defaultValue={defaultConfig.interval}
+                defaultValue={shift.interval}
                 min={0.25}
-                step={0.25}
+                step="any"
                 required
               />
             </Field>
@@ -114,7 +117,7 @@ export function ProjectHeader({
                 name="seed"
                 type="number"
                 step={1}
-                defaultValue={defaultConfig.seed}
+                defaultValue={shift.seed}
                 required
               />
             </Field>

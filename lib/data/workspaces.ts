@@ -78,6 +78,7 @@ export async function ensureWorkspace(person: {
         status: item.status,
         graph: item.graph,
         resources: item.resources,
+        settings: item.settings,
         demo: item.demo,
         updatedAt: new Date(now.getTime() - index * 1000),
       })),
