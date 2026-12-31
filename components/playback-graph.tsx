@@ -55,7 +55,8 @@ export function PlaybackGraph({
   return (
     <div
       className="graph-canvas playback"
-            aria-label="Process state at the selected playback time"
+      role="group"
+      aria-label="Process state at the selected playback time"
     >
       <ReactFlow
         nodes={nodes}

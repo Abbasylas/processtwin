@@ -119,6 +119,9 @@
   svg {
     flex-shrink: 0;
   }
+  ::placeholder {
+    color: var(--muted);
+  }
 }
 .muted {
   color: var(--muted);
@@ -269,7 +272,7 @@
 kbd {
   font: inherit;
   font-size: 12px;
-  color: var(--faint);
+  color: var(--muted);
 }
 .menu-toggle {
   display: none;
@@ -1021,6 +1024,8 @@ fieldset {
   .sidebar.open {
     visibility: visible;
     transform: none;
+    /* Visible at once, so the first link can take focus. */
+    transition: transform 0.18s;
   }
   .scrim {
     display: block;
@@ -1071,6 +1076,7 @@ fieldset {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

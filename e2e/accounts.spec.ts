@@ -22,6 +22,11 @@ test("signed-out visitors and other workspaces are kept out", async ({
 
   await signUp(page, newEmail("first"));
   await openSupport(page);
+  const renamed = await page.request.post("/api/auth/update-user", {
+    headers: { origin: "http://localhost:3100" },
+    data: { name: "x".repeat(81) },
+  });
+  expect(renamed.status()).toBe(400);
   const stranger = await (await browser.newContext()).newPage();
   await signUp(stranger, newEmail("second"));
   await stranger.goto(page.url());
@@ -88,5 +93,6 @@ test("an invited viewer can look but not change", async ({ page, browser }) => {
   expect(invite.status()).toBe(403);
 
   await page.reload();
-  await expect(page.getByRole("cell", { name: "Vic Viewer" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Vic Viewer", exact: true }),
+  ).toBeVisible();
 });

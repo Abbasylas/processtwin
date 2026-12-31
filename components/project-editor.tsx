@@ -1,5 +1,7 @@
 "use client";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   ReactFlow,
   Background,
@@ -28,7 +30,8 @@ import type { StoredProject } from "@/lib/data/projects";
 import { Button } from "./ui/button";
 import { ResourceTable } from "./resource-table";
 import { SaveStatus } from "./save-status";
-import { Field } from "./patterns";
+import { Field, NumberInput } from "./patterns";
+
 function StepNode({ data, isConnectable }: NodeProps) {
   const label = String(data.label);
   return (
@@ -127,6 +130,52 @@ export function GraphEditor({
           : "Could not connect these nodes.",
       );
     }
+  }
+  // Undo must build on the graph as it is then, not as it was at deletion.
+  const live = useRef({ graph, onChange });
+  useEffect(() => {
+    live.current = { graph, onChange };
+  });
+  const undo = useRef<string | number>(undefined);
+  useEffect(() => () => void toast.dismiss(undo.current), []);
+  function offerUndo(removed: Step[]) {
+    const lost = graph.connections.filter((edge) =>
+      removed.some(({ id }) => id === edge.source || id === edge.target),
+    );
+    toast.dismiss(undo.current);
+    undo.current = toast(
+      removed.length === 1
+        ? "Deleted “" + removed[0].label + "”."
+        : "Deleted " + removed.length + " steps.",
+      {
+        duration: 10_000,
+        action: {
+          label: "Undo",
+          onClick: () => {
+            const { graph, onChange } = live.current;
+            // A second click on the same message must not add copies.
+            const missing = removed.filter(
+              ({ id }) => !graph.steps.some((item) => item.id === id),
+            );
+            if (!missing.length) return;
+            const steps = [...graph.steps, ...missing];
+            const exists = (id: string) => steps.some((item) => item.id === id);
+            onChange({
+              steps,
+              connections: [
+                ...graph.connections,
+                ...lost.filter(
+                  (edge) =>
+                    exists(edge.source) &&
+                    exists(edge.target) &&
+                    !graph.connections.some((item) => item.id === edge.id),
+                ),
+              ],
+            });
+          },
+        },
+      },
+    );
   }
   const step = graph.steps.find((s) => s.id === selected);
   const routes = graph.connections.filter((c) => c.source === selected);
@@ -333,6 +382,10 @@ export function GraphEditor({
               );
               if (!edits.length) return;
               const next = applyNodeChanges(edits, nodes);
+              const removed = graph.steps.filter(
+                (item) => !next.some((node) => node.id === item.id),
+              );
+              if (removed.length) offerUndo(removed);
               onChange({
                 ...graph,
                 steps: next.map((n) => ({
@@ -396,15 +449,16 @@ export function GraphEditor({
                     : "Minutes per item"
                 }
               >
-                <input
-                  type="number"
-                  min={0}
+                <NumberInput
+                  key={step.id}
+                  max={10080}
+                  step="any"
                   value={
                     step.kind === "condition"
                       ? (step.threshold ?? 10)
                       : step.duration
                   }
-                  onChange={(e) =>
+                  onValue={(minutes) =>
                     onChange({
                       ...graph,
                       steps: graph.steps.map((s) =>
@@ -413,7 +467,7 @@ export function GraphEditor({
                               ...s,
                               [step.kind === "condition"
                                 ? "threshold"
-                                : "duration"]: Number(e.target.value),
+                                : "duration"]: minutes,
                             }
                           : s,
                       ),
@@ -478,22 +532,18 @@ export function GraphEditor({
                   </Field>
                   {step.inventoryId && (
                     <Field label="Units per item">
-                      <input
-                        type="number"
+                      <NumberInput
                         min={1}
                         step={1}
                         value={step.units ?? 1}
-                        onChange={(e) =>
+                        onValue={(units) =>
                           onChange({
                             ...graph,
                             steps: graph.steps.map((s) =>
                               s.id === step.id
                                 ? {
                                     ...s,
-                                    units: Math.max(
-                                      1,
-                                      Math.round(Number(e.target.value)),
-                                    ),
+                                    units,
                                   }
                                 : s,
                             ),
@@ -514,20 +564,17 @@ export function GraphEditor({
                     }
                   >
                     {!automation ? (
-                      <input
-                        type="number"
-                        min={0}
-                        step={0.1}
-                        aria-label="Route weight"
+                      <NumberInput
+                        step="any"
                         value={c.weight ?? 1}
-                        onChange={(e) =>
+                        onValue={(weight) =>
                           onChange({
                             ...graph,
                             connections: graph.connections.map((edge) =>
                               edge.id === c.id
                                 ? {
                                     ...edge,
-                                    weight: Math.max(0, Number(e.target.value)),
+                                    weight,
                                   }
                                 : edge,
                             ),
@@ -561,6 +608,7 @@ export function GraphEditor({
               <Button
                 variant="outline"
                 onClick={() => {
+                  offerUndo([step]);
                   onChange({
                     steps: graph.steps.filter((s) => s.id !== step.id),
                     connections: graph.connections.filter(
@@ -628,7 +676,10 @@ export function ProjectEditor({
   project: StoredProject;
   canEdit: boolean;
 }) {
-  const [tab, setTab] = useState<"map" | "resources" | "details">("map");
+  const pathname = usePathname();
+  // The view lives in the address, so a refresh or a shared link keeps it.
+  const view = useSearchParams().get("view");
+  const tab = view === "resources" || view === "details" ? view : "map";
   const {
     value: project,
     change: update,
@@ -652,7 +703,13 @@ export function ProjectEditor({
             <button
               aria-pressed={tab === name}
               key={name}
-              onClick={() => setTab(name)}
+              onClick={() =>
+                window.history.replaceState(
+                  null,
+                  "",
+                  pathname + (name === "map" ? "" : "?view=" + name),
+                )
+              }
             >
               {name[0].toUpperCase() + name.slice(1)}
             </button>

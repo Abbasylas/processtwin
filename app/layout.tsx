@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/source-serif-4";
 import "@xyflow/react/dist/style.css";
+import { ThemeColor } from "@/components/theme-color";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default function RootLayout({
           Skip to content
         </a>
         <ThemeProvider attribute="class" defaultTheme="light">
+          <ThemeColor />
           {children}
           <Toaster position="bottom-right" />
         </ThemeProvider>

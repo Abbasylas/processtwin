@@ -15,7 +15,7 @@ import {
 import type { RunSummary } from "@/lib/data/runs";
 import { money } from "@/lib/format";
 import { defaultConfig, type Resource, type Scenario } from "@/lib/model";
-import { Dialog, Empty, Field } from "./patterns";
+import { ConfirmDialog, Dialog, Empty, Field, NumberInput } from "./patterns";
 import { SaveStatus } from "./save-status";
 import { Button } from "./ui/button";
 
@@ -40,6 +40,7 @@ export function ScenarioBoard({
   const router = useRouter();
   const { busy, run } = useAction();
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<Scenario>();
   async function compare() {
     if (!(await flushPendingSaves())) {
       toast.error("Fix the scenario that could not be saved, then compare.");
@@ -101,7 +102,7 @@ export function ScenarioBoard({
             resources={project.resources}
             remove={
               canEdit
-                ? () => void run(() => deleteScenarioAction(scenario.id))
+                ? () => setDeleting(scenario)
                 : undefined
             }
           />
@@ -150,6 +151,21 @@ export function ScenarioBoard({
           text="Add one, such as an extra person on the busiest step, then compare it with today."
         />
       )}
+      {deleting && (
+        <ConfirmDialog
+          title={"Remove “" + deleting.name + "”?"}
+          description="Earlier runs and reports are kept. This cannot be undone."
+          confirmLabel="Remove option"
+          busy={busy}
+          confirm={() =>
+            void run(
+              () => deleteScenarioAction(deleting.id),
+              () => setDeleting(undefined),
+            )
+          }
+          close={() => setDeleting(undefined)}
+        />
+      )}
       {creating && (
         <Dialog title="Add an option" close={() => setCreating(false)}>
           <form
@@ -170,6 +186,7 @@ export function ScenarioBoard({
             <Field label="Name">
               <input
                 name="name"
+                autoComplete="off"
                 required
                 minLength={2}
                 maxLength={120}
@@ -242,34 +259,21 @@ function ScenarioCard({
           (resource ? " (now " + resource.capacity + ")" : "")
         }
       >
-        <input
-          type="number"
+        <NumberInput
           min={resource?.kind === "Inventory" ? 0 : 1}
+          max={1_000_000}
           step={1}
           value={value.capacity}
-          onChange={(event) =>
-            change({
-              ...value,
-              capacity: Math.max(
-                resource?.kind === "Inventory" ? 0 : 1,
-                Math.round(Number(event.target.value)),
-              ),
-            })
-          }
+          onValue={(capacity) => change({ ...value, capacity })}
         />
       </Field>
       <Field label="Minutes between arrivals">
-        <input
-          type="number"
+        <NumberInput
           min={0.25}
-          step={0.25}
+          max={10080}
+          step="any"
           value={value.interval}
-          onChange={(event) =>
-            change({
-              ...value,
-              interval: Math.max(0.25, Number(event.target.value)),
-            })
-          }
+          onValue={(interval) => change({ ...value, interval })}
         />
       </Field>
       {remove && (

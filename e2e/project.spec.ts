@@ -86,3 +86,42 @@ test("every page fits a phone screen", async ({ page }) => {
     expect(overflow, path + " scrolls sideways").toBeLessThanOrEqual(0);
   }
 });
+
+test("deleting asks first or can be undone", async ({ page }) => {
+  await signUp(page, newEmail("delete"));
+  await openSupport(page);
+  const step = page.locator(".react-flow__node", { hasText: "Resolve simple" });
+  await step.click();
+  // The field can be emptied while typing a new number.
+  const minutes = page.getByLabel("Minutes per item");
+  await minutes.fill("");
+  await minutes.pressSequentially("12");
+  await expect(step).toContainText("12 min");
+  const connections = page.getByText("All connections (6)");
+  await page.getByRole("button", { name: "Delete step" }).click();
+  await expect(step).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(step).toContainText("12 min");
+  await expect(connections).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+  await step.click();
+  await page.keyboard.press("Delete");
+  await expect(step).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(connections).toBeVisible();
+  await expect(page.getByText("All changes saved")).toBeVisible();
+
+  await page.getByRole("button", { name: "Resources" }).click();
+  await page.reload();
+  await expect(page.getByLabel("Resource name")).toBeVisible();
+
+  await page.getByRole("link", { name: "Reports" }).click();
+  const report = page.getByRole("link", { name: /options compared/ });
+  await page.getByRole("button", { name: /^Delete report/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(report).toBeVisible();
+  await page.getByRole("button", { name: /^Delete report/ }).click();
+  await dialog.getByRole("button", { name: "Delete report" }).click();
+  await expect(report).toHaveCount(0);
+});

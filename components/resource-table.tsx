@@ -1,6 +1,7 @@
 "use client";
+import { useState } from "react";
 import { uid, type Resource } from "@/lib/model";
-import { Empty } from "./patterns";
+import { ConfirmDialog, Empty, NumberInput } from "./patterns";
 import { Button } from "./ui/button";
 
 export function ResourceTable({
@@ -16,7 +17,7 @@ export function ResourceTable({
     change(
       resources.map((item) => (item.id === id ? { ...item, ...values } : item)),
     );
-  const amount = (value: string) => Math.max(0, Number(value));
+  const [removing, setRemoving] = useState<Resource>();
   return (
     <fieldset disabled={readOnly}>
       <legend className="sr-only">Resources</legend>
@@ -72,42 +73,31 @@ export function ResourceTable({
                       </select>
                     </td>
                     <td>
-                      <input
+                      <NumberInput
                         className="input number"
-                        type="number"
                         min={stock ? 0 : 1}
+                        max={1_000_000}
                         step={1}
                         aria-label={"How many " + item.name}
                         value={item.capacity}
-                        onChange={(event) =>
-                          update(item.id, {
-                            capacity: Math.max(
-                              stock ? 0 : 1,
-                              Math.round(Number(event.target.value)),
-                            ),
-                          })
-                        }
+                        onValue={(capacity) => update(item.id, { capacity })}
                       />
                     </td>
                     <td>
                       <span className="cost">
                         $
-                        <input
+                        <NumberInput
                           className="input number"
-                          type="number"
-                          min={0}
                           step="any"
                           aria-label={
                             (stock ? "Cost per unit of " : "Hourly cost of ") +
                             item.name
                           }
                           value={stock ? (item.unitCost ?? 0) : item.hourlyCost}
-                          onChange={(event) =>
+                          onValue={(cost) =>
                             update(
                               item.id,
-                              stock
-                                ? { unitCost: amount(event.target.value) }
-                                : { hourlyCost: amount(event.target.value) },
+                              stock ? { unitCost: cost } : { hourlyCost: cost },
                             )
                           }
                         />
@@ -120,11 +110,7 @@ export function ResourceTable({
                           variant="ghost"
                           size="sm"
                           aria-label={"Remove " + item.name}
-                          onClick={() =>
-                            change(
-                              resources.filter((other) => other.id !== item.id),
-                            )
-                          }
+                          onClick={() => setRemoving(item)}
                         >
                           Remove
                         </Button>
@@ -161,6 +147,18 @@ export function ResourceTable({
         >
           Add a resource
         </Button>
+      )}
+      {removing && (
+        <ConfirmDialog
+          title={"Remove “" + removing.name + "”?"}
+          description="Steps that use it will no longer be limited by it."
+          confirmLabel="Remove resource"
+          confirm={() => {
+            change(resources.filter((other) => other.id !== removing.id));
+            setRemoving(undefined);
+          }}
+          close={() => setRemoving(undefined)}
+        />
       )}
     </fieldset>
   );

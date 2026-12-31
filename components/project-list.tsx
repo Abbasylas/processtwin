@@ -10,9 +10,8 @@ import {
   duplicateProjectAction,
 } from "@/lib/actions";
 import type { ProjectSummary } from "@/lib/data/projects";
-import { shortDate } from "@/lib/format";
 import { industries, type Industry } from "@/lib/model";
-import { Dialog, Empty, Field, PageTitle, Status } from "./patterns";
+import { ConfirmDialog, Dialog, Empty, Field, LocalDate, PageTitle, Status } from "./patterns";
 import { Button } from "./ui/button";
 
 export function ProjectList({
@@ -51,7 +50,7 @@ export function ProjectList({
           className="input"
           type="search"
           aria-label="Filter projects"
-          placeholder="Filter projects"
+          placeholder="Filter projects…"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -86,7 +85,7 @@ export function ProjectList({
                   <td>
                     <Status>{project.status}</Status>
                   </td>
-                  <td>{shortDate(project.updated)}</td>
+                  <td><LocalDate value={project.updated} /></td>
                   <td>
                     {canEdit && (
                       <div className="inline-actions">
@@ -149,7 +148,10 @@ export function ProjectList({
             }}
           >
             <Field label="Name">
-              <input name="name" required minLength={2} maxLength={120} />
+              <input
+                name="name"
+                autoComplete="off"
+                required minLength={2} maxLength={120} />
             </Field>
             <Field label="Start from a template">
               <select name="industry">
@@ -168,29 +170,20 @@ export function ProjectList({
         </Dialog>
       )}
       {deleting && (
-        <Dialog
-          title={"Delete " + deleting.name + "?"}
+        <ConfirmDialog
+          title={"Delete “" + deleting.name + "”?"}
           description="Its runs, scenarios, reports and automations are deleted too. This cannot be undone."
+          confirmLabel="Delete project"
+          cancelLabel="Keep project"
+          busy={busy}
+          confirm={() =>
+            void run(
+              () => deleteProjectAction(deleting.id),
+              () => setDeleting(undefined),
+            )
+          }
           close={() => setDeleting(undefined)}
-        >
-          <div className="form-actions">
-            <Button variant="outline" onClick={() => setDeleting(undefined)}>
-              Keep project
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={busy}
-              onClick={() =>
-                void run(
-                  () => deleteProjectAction(deleting.id),
-                  () => setDeleting(undefined),
-                )
-              }
-            >
-              Delete project
-            </Button>
-          </div>
-        </Dialog>
+        />
       )}
     </>
   );

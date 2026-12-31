@@ -6,8 +6,11 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
+  useSyncExternalStore,
 } from "react";
 import { Box, X } from "lucide-react";
+import { shortDate } from "@/lib/format";
 import { Button } from "./ui/button";
 
 export function Brand() {
@@ -90,6 +93,91 @@ export function Dialog({
     </dialog>
   );
 }
+/** Asks before something is deleted for good. */
+export function ConfirmDialog({
+  title,
+  description,
+  confirmLabel,
+  cancelLabel = "Cancel",
+  busy,
+  confirm,
+  close,
+}: {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  busy?: boolean;
+  confirm: () => void;
+  close: () => void;
+}) {
+  return (
+    <Dialog title={title} description={description} close={close}>
+      <div className="form-actions">
+        <Button variant="outline" onClick={close}>
+          {cancelLabel}
+        </Button>
+        <Button variant="destructive" disabled={busy} onClick={confirm}>
+          {confirmLabel}
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+const noChanges = () => () => {};
+/** The server does not know the reader's time zone, so it renders UTC first. */
+export function LocalDate({ value }: { value: string }) {
+  const text = useSyncExternalStore(
+    noChanges,
+    () =>
+      shortDate(value, Intl.DateTimeFormat().resolvedOptions().timeZone),
+    () => shortDate(value),
+  );
+  return <time dateTime={value}>{text}</time>;
+}
+/** A number field that can be emptied while typing; only valid values count. */
+export function NumberInput({
+  value,
+  onValue,
+  min = 0,
+  max = Infinity,
+  step,
+  ...props
+}: {
+  value: number;
+  onValue: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number | "any";
+} & Pick<
+  React.ComponentProps<"input">,
+  "id" | "className" | "aria-label"
+>) {
+  const [draft, setDraft] = useState<string>();
+  return (
+    <input
+      {...props}
+      type="number"
+      min={min}
+      max={Number.isFinite(max) ? max : undefined}
+      step={step}
+      value={draft ?? value}
+      onChange={(event) => {
+        const text = event.target.value;
+        const next = Number(text);
+        setDraft(text);
+        if (
+          text &&
+          next >= min &&
+          next <= max &&
+          (step !== 1 || Number.isInteger(next))
+        )
+          onValue(next);
+      }}
+      onBlur={() => setDraft(undefined)}
+    />
+  );
+}
 export function Status({ children }: { children: string }) {
   const style = ["Active", "Completed", "Enabled"].includes(children)
     ? "positive"
@@ -131,7 +219,8 @@ export function Field({
       {Children.map(children, (child) => {
         if (
           isValidElement<{ id?: string }>(child) &&
-          ["input", "select", "textarea"].includes(String(child.type))
+          (child.type === NumberInput ||
+            ["input", "select", "textarea"].includes(String(child.type)))
         ) {
           return cloneElement(child, { id });
         }

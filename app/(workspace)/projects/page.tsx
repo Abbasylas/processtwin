@@ -1,9 +1,9 @@
+import { LocalDate } from "@/components/patterns";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProjectList } from "@/components/project-list";
 import { listProjects } from "@/lib/data/projects";
 import { listRecentRuns } from "@/lib/data/runs";
-import { shortDate } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { requireWorkspace } from "@/lib/session";
 
@@ -45,7 +45,7 @@ export default async function ProjectsPage() {
                     <td>{names.get(run.projectId)}</td>
                     <td>{run.completed}</td>
                     <td>{run.averageWait.toFixed(1)} min</td>
-                    <td>{shortDate(run.created)}</td>
+                    <td><LocalDate value={run.created} /></td>
                   </tr>
                 ))}
               </tbody>

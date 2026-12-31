@@ -1,7 +1,8 @@
 "use client";
-import { downloadRun, money, shortDate } from "@/lib/format";
+import { downloadRun, money } from "@/lib/format";
 import type { Report, Run } from "@/lib/model";
 import { describeRun } from "@/lib/verdict";
+import { LocalDate } from "./patterns";
 import { Button } from "./ui/button";
 
 export function RunReport({
@@ -17,7 +18,7 @@ export function RunReport({
     <article className="report-detail">
       <h2>{report.name}</h2>
       <p className="muted">
-        {organization}, {shortDate(report.created)}
+        {organization}, <LocalDate value={report.created} />
       </p>
       <p className="answer">{describeRun(run)}</p>
       <h3>What was tested</h3>

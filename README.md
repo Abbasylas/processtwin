@@ -29,6 +29,15 @@ Create a new account first, so the examples are untouched. Keep the mail inbox o
 
 The same random seed always gives the same figures.
 
+## If you host it
+
+The app is set up for one computer. Before putting it online:
+
+- Serve it over HTTPS and set `BETTER_AUTH_URL` to that address. Sign-in cookies then become HTTPS-only.
+- Put it behind a proxy that overwrites `X-Forwarded-For`. Sign-in limits are counted per address, and a visitor could otherwise fake theirs.
+- Point the `SMTP_` settings at a real mail service, and extend `lib/email.ts` with its username, password and TLS.
+- Require email verification. Today anyone can sign up with an address they do not own.
+
 ## Checks
 
 - `pnpm typecheck`

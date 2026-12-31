@@ -12,8 +12,8 @@ import {
 } from "@tanstack/react-table";
 import { ArrowUpDown } from "lucide-react";
 import type { RunSummary } from "@/lib/data/runs";
-import { money, shortDate } from "@/lib/format";
-import { Empty } from "./patterns";
+import { money } from "@/lib/format";
+import { Empty, LocalDate } from "./patterns";
 
 const columns: ColumnDef<RunSummary>[] = [
   {
@@ -28,7 +28,7 @@ const columns: ColumnDef<RunSummary>[] = [
   {
     accessorKey: "created",
     header: "Date",
-    cell: ({ row }) => shortDate(row.original.created),
+    cell: ({ row }) => <LocalDate value={row.original.created} />,
   },
   { accessorKey: "completed", header: "Completed" },
   {
@@ -78,7 +78,7 @@ export function RunHistory({ runs }: { runs: RunSummary[] }) {
         <input
           className="input"
           type="search"
-          placeholder="Filter runs"
+          placeholder="Filter runs…"
           aria-label="Filter runs"
           value={filter}
           onChange={(event) => setFilter(event.target.value)}

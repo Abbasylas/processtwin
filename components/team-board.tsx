@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { roleNames, type Role } from "@/lib/permissions";
-import { Dialog, Field, PageTitle } from "./patterns";
+import { ConfirmDialog, Dialog, Field, PageTitle } from "./patterns";
 import { Button } from "./ui/button";
 
 type Person = {
@@ -119,6 +119,7 @@ export function TeamBoard({
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label={"Remove " + person.name}
                       onClick={() => setRemoving(person)}
                     >
                       Remove
@@ -179,7 +180,7 @@ export function TeamBoard({
             }}
           >
             <Field label="Email">
-              <input type="email" name="email" required />
+              <input type="email" name="email" required autoComplete="off" />
             </Field>
             <Field label="Role">
               <select name="role">
@@ -194,34 +195,24 @@ export function TeamBoard({
         </Dialog>
       )}
       {removing && (
-        <Dialog
+        <ConfirmDialog
           title={"Remove " + removing.name + "?"}
           description="They lose access to this workspace right away. Their work stays."
+          confirmLabel="Remove from workspace"
+          busy={busy}
+          confirm={() =>
+            void perform(
+              () =>
+                authClient.organization.removeMember({
+                  organizationId,
+                  memberIdOrEmail: removing.id,
+                }),
+              removing.name + " was removed.",
+              () => setRemoving(undefined),
+            )
+          }
           close={() => setRemoving(undefined)}
-        >
-          <div className="form-actions">
-            <Button variant="outline" onClick={() => setRemoving(undefined)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={busy}
-              onClick={() =>
-                void perform(
-                  () =>
-                    authClient.organization.removeMember({
-                      organizationId,
-                      memberIdOrEmail: removing.id,
-                    }),
-                  removing.name + " was removed.",
-                  () => setRemoving(undefined),
-                )
-              }
-            >
-              Remove
-            </Button>
-          </div>
-        </Dialog>
+        />
       )}
     </>
   );

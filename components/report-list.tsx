@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { useAction } from "@/hooks/use-action";
 import { deleteReportAction } from "@/lib/actions";
-import { shortDate } from "@/lib/format";
 import type { Report } from "@/lib/model";
-import { Empty } from "./patterns";
+import { ConfirmDialog, Empty, LocalDate } from "./patterns";
 import { Button } from "./ui/button";
 
 export function ReportList({
@@ -17,6 +17,7 @@ export function ReportList({
   canEdit: boolean;
 }) {
   const { busy, run } = useAction();
+  const [deleting, setDeleting] = useState<{ id: string; name: string }>();
   if (!reports.length)
     return (
       <Empty
@@ -25,6 +26,7 @@ export function ReportList({
       />
     );
   return (
+    <>
     <div className="table-scroll">
       <table>
         <thead>
@@ -46,7 +48,7 @@ export function ReportList({
                 </Link>
               </td>
               <td>{report.comparison ? "Comparison" : "Single run"}</td>
-              <td>{shortDate(report.created)}</td>
+              <td><LocalDate value={report.created} /></td>
               <td>
                 {canEdit && (
                   <Button
@@ -54,7 +56,7 @@ export function ReportList({
                     size="sm"
                     disabled={busy}
                     aria-label={"Delete report " + report.name}
-                    onClick={() => void run(() => deleteReportAction(report.id))}
+                    onClick={() => setDeleting(report)}
                   >
                     Delete
                   </Button>
@@ -65,5 +67,21 @@ export function ReportList({
         </tbody>
       </table>
     </div>
+    {deleting && (
+      <ConfirmDialog
+        title={"Delete “" + deleting.name + "”?"}
+        description="The run it came from is kept. This cannot be undone."
+        confirmLabel="Delete report"
+        busy={busy}
+        confirm={() =>
+          void run(
+            () => deleteReportAction(deleting.id),
+            () => setDeleting(undefined),
+          )
+        }
+        close={() => setDeleting(undefined)}
+      />
+    )}
+    </>
   );
 }

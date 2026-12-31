@@ -1,16 +1,20 @@
 "use client";
 import type { Report, ScenarioOutcome } from "@/lib/model";
-import { money, shortDate } from "@/lib/format";
+import { money } from "@/lib/format";
 import {
   downloadComparison,
   outcomeDifferences,
 } from "@/lib/comparison-report";
 import { comparisonVerdict, describeOption } from "@/lib/verdict";
+import { LocalDate } from "./patterns";
 import { Button } from "./ui/button";
 
 function signed(value: number, digits = 1) {
   const rounded = Number(value.toFixed(digits));
-  return (rounded > 0 ? "+" : "") + rounded.toFixed(digits);
+  return (
+    (rounded > 0 ? "+" : rounded < 0 ? "−" : "") +
+    Math.abs(rounded).toFixed(digits)
+  );
 }
 function signedCost(value: number) {
   const rounded = Number(value.toFixed(2));
@@ -38,7 +42,7 @@ export function ComparisonReport({
   return (
     <article className="report-detail comparison-report">
       <p className="muted">
-        {organization}, {shortDate(report.created)}
+        {organization}, <LocalDate value={report.created} />
       </p>
       <h2>{report.name}</h2>
       <p className="answer">{answer}</p>

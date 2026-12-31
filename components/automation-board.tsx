@@ -1,4 +1,5 @@
 "use client";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useAction } from "@/hooks/use-action";
@@ -11,9 +12,8 @@ import {
   setAutomationEnabledAction,
 } from "@/lib/actions";
 import type { StoredAutomation } from "@/lib/data/automations";
-import { shortDate } from "@/lib/format";
 import type { Automation, Execution } from "@/lib/model";
-import { Empty, Field, Status } from "./patterns";
+import { ConfirmDialog, Empty, Field, LocalDate, Status } from "./patterns";
 import { GraphEditor } from "./project-editor";
 import { SaveStatus } from "./save-status";
 import { Button } from "./ui/button";
@@ -30,7 +30,16 @@ export function AutomationBoard({
   canEdit: boolean;
 }) {
   const { busy, run } = useAction();
-  const [selected, setSelected] = useState<string>();
+  const [deleting, setDeleting] = useState<StoredAutomation>();
+  const pathname = usePathname();
+  // The open automation lives in the address, so a refresh keeps it open.
+  const selected = useSearchParams().get("open") ?? undefined;
+  const setSelected = (id?: string) =>
+    window.history.replaceState(
+      null,
+      "",
+      pathname + (id ? "?open=" + encodeURIComponent(id) : ""),
+    );
   const workflow = automations.find((item) => item.id === selected);
   return (
     <>
@@ -137,9 +146,7 @@ export function AutomationBoard({
                             variant="ghost"
                             disabled={busy}
                             aria-label={"Delete " + item.name}
-                            onClick={() =>
-                              void run(() => deleteAutomationAction(item.id))
-                            }
+                            onClick={() => setDeleting(item)}
                           >
                             Delete
                           </Button>
@@ -165,6 +172,21 @@ export function AutomationBoard({
           canEdit={canEdit}
         />
       )}
+      {deleting && (
+        <ConfirmDialog
+          title={"Delete “" + deleting.name + "”?"}
+          description="Its history is deleted too. This cannot be undone."
+          confirmLabel="Delete automation"
+          busy={busy}
+          confirm={() =>
+            void run(
+              () => deleteAutomationAction(deleting.id),
+              () => setDeleting(undefined),
+            )
+          }
+          close={() => setDeleting(undefined)}
+        />
+      )}
       {!!executions.length && (
         <section className="section-gap automation-history">
           <h2>History</h2>
@@ -172,7 +194,7 @@ export function AutomationBoard({
             <details key={item.id}>
               <summary>
                 <strong>{item.name}</strong> <Status>{item.status}</Status>{" "}
-                <time dateTime={item.created}>{shortDate(item.created)}</time>
+                <LocalDate value={item.created} />
               </summary>
               <ol>
                 {item.logs.map((log, index) => (

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import {
   Bell,
@@ -19,9 +19,8 @@ import { flushPendingSaves } from "@/hooks/use-autosave";
 import { markNoticesSeenAction } from "@/lib/actions";
 import { authClient } from "@/lib/auth-client";
 import type { NoticeItem } from "@/lib/data/notices";
-import { shortDate } from "@/lib/format";
 import { roleNames, type Role } from "@/lib/permissions";
-import { Brand, Dialog } from "./patterns";
+import { Brand, Dialog, LocalDate } from "./patterns";
 import { Button } from "./ui/button";
 
 const pages = [
@@ -53,6 +52,9 @@ export function AppShell({
   const [menu, setMenu] = useState(false);
   const [searching, setSearching] = useState(false);
   const [showNotices, setShowNotices] = useState(false);
+  const sidebar = useRef<HTMLElement>(null);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const noticeArea = useRef<HTMLDivElement>(null);
   const unread = notices.some((notice) => notice.unread);
 
   useEffect(() => {
@@ -61,14 +63,34 @@ export function AppShell({
         event.preventDefault();
         setSearching(true);
       }
-      if (event.key === "Escape") {
-        setMenu(false);
-        setShowNotices(false);
-      }
+      if (event.key === "Escape") setShowNotices(false);
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
+  // The phone menu takes focus while open and gives it back when closed.
+  useEffect(() => {
+    if (!menu) return;
+    const toggle = menuToggle.current;
+    sidebar.current?.querySelector("a")?.focus();
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("keydown", close);
+      requestAnimationFrame(() => toggle?.focus());
+    };
+  }, [menu]);
+  useEffect(() => {
+    if (!showNotices) return;
+    const close = (event: PointerEvent) => {
+      if (!noticeArea.current?.contains(event.target as Node))
+        setShowNotices(false);
+    };
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [showNotices]);
   useEffect(() => {
     setMenu(false);
     setShowNotices(false);
@@ -97,7 +119,7 @@ export function AppShell({
           onClick={() => setMenu(false)}
         />
       )}
-      <aside className={"sidebar " + (menu ? "open" : "")}>
+      <aside ref={sidebar} className={"sidebar " + (menu ? "open" : "")}>
         <Link href="/projects" className="side-brand">
           <Brand />
         </Link>
@@ -153,13 +175,15 @@ export function AppShell({
           </div>
         </div>
       </aside>
-      <div className="shell-main">
+      <div className="shell-main" inert={menu}>
         <header className="topbar">
           <Button
             className="menu-toggle"
             variant="ghost"
             size="icon"
             aria-label="Open menu"
+            aria-expanded={menu}
+            ref={menuToggle}
             onClick={() => setMenu(true)}
           >
             <Menu size={18} />
@@ -184,7 +208,7 @@ export function AppShell({
             >
               <Sun size={17} />
             </Button>
-            <div className="notification-wrap">
+            <div className="notification-wrap" ref={noticeArea}>
               <Button
                 variant="ghost"
                 size="icon"
@@ -215,7 +239,7 @@ export function AppShell({
                       ) : (
                         notice.text
                       )}{" "}
-                      <small>{shortDate(notice.created)}</small>
+                      <small><LocalDate value={notice.created} /></small>
                     </p>
                   ))}
                 </div>

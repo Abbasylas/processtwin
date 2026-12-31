@@ -55,7 +55,7 @@ export function SignUpForm({ next, email }: { next: string; email?: string }) {
             name="workspaceName"
             maxLength={80}
             autoComplete="organization"
-            placeholder="Your team or company"
+            placeholder="Your team or company…"
           />
         </Field>
       )}

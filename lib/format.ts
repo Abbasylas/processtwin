@@ -1,11 +1,10 @@
 import type { Run } from "./model";
 
-// A fixed zone keeps server and browser output identical.
-export const shortDate = (date: string) =>
+export const shortDate = (date: string, timeZone = "UTC") =>
   new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
-    timeZone: "UTC",
+    timeZone,
   }).format(new Date(date));
 export const money = (value: number) =>
   new Intl.NumberFormat("en-US", {

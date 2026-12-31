@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins/organization";
 import { db } from "../db";
@@ -8,6 +9,17 @@ import { sendEmail } from "./email";
 import { accessControl, organizationRoles } from "./permissions";
 
 const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+
+if (process.env.BETTER_AUTH_SECRET?.startsWith("replace-with"))
+  throw new Error("Set your own BETTER_AUTH_SECRET in .env first.");
+
+/** Names appear in emails and on every page, so the server limits them too. */
+async function checkNames(...names: unknown[]) {
+  if (names.some((name) => typeof name === "string" && name.length > 80))
+    throw new APIError("BAD_REQUEST", {
+      message: "Use at most 80 characters for a name.",
+    });
+}
 
 export const auth = betterAuth({
   appName: "ProcessTwin",
@@ -31,6 +43,22 @@ export const auth = betterAuth({
       });
     },
   },
+  databaseHooks: {
+    user: {
+      create: {
+        before: (user) => checkNames(user.name, user.workspaceName),
+      },
+      update: {
+        before: (user) => checkNames(user.name, user.workspaceName),
+      },
+    },
+  },
+  advanced: {
+    backgroundTasks: {
+      // Waiting for the email would show, by its delay, which accounts exist.
+      handler: (task) => void task,
+    },
+  },
   rateLimit: {
     enabled: true,
     storage: "database",
@@ -38,6 +66,7 @@ export const auth = betterAuth({
       "/sign-in/email": { window: 60, max: 10 },
       "/sign-up/email": { window: 60, max: 10 },
       "/request-password-reset": { window: 60, max: 5 },
+      "/organization/invite-member": { window: 60, max: 20 },
     },
   },
   // These would let any member read pending invitation links and claim a
@@ -54,6 +83,10 @@ export const auth = betterAuth({
       allowUserToCreateOrganization: false,
       disableOrganizationDeletion: true,
       cancelPendingInvitationsOnReInvite: true,
+      organizationHooks: {
+        beforeUpdateOrganization: ({ organization }) =>
+          checkNames(organization.name),
+      },
       sendInvitationEmail: async (invitation) => {
         await sendEmail({
           to: invitation.email,
