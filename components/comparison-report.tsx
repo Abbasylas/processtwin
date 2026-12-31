@@ -1,6 +1,6 @@
 "use client";
 import type { Report, ScenarioOutcome } from "@/lib/model";
-import { money, shortDate } from "@/lib/repository";
+import { money, shortDate } from "@/lib/format";
 import {
   downloadComparison,
   outcomeDifferences,

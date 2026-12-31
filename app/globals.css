@@ -4,47 +4,37 @@
 
 :root {
   color-scheme: light;
-  --bg: #f8f9fc;
-  --surface: #fff;
-  --soft: #f8f9fc;
-  --text: #191a2b;
-  --muted: #62677b;
-  --faint: #767b90;
-  --line: #e7e8f0;
-  --brand: #6845da;
-  --brand-hover: #5634ca;
-  --brand-soft: #f0ebff;
-  --shadow: 0 2px 4px #24204604;
-  --sidebar: hsl(0 0% 98%);
-  --sidebar-foreground: hsl(240 5.3% 26.1%);
-  --sidebar-primary: hsl(240 5.9% 10%);
-  --sidebar-primary-foreground: hsl(0 0% 98%);
-  --sidebar-accent: hsl(240 4.8% 95.9%);
-  --sidebar-accent-foreground: hsl(240 5.9% 10%);
-  --sidebar-border: hsl(220 13% 91%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --soft: #f5f6f5;
+  --text: #1a1d1b;
+  --muted: #5c635f;
+  --faint: #6f7672;
+  --line: #e2e5e3;
+  --brand: #1f5c42;
+  --brand-hover: #174833;
+  --brand-soft: #e6f0ea;
+  --brand-text: #ffffff;
+  --warn: #a65b0b;
+  --warn-soft: #fbeedd;
+  --shadow: none;
 }
 .dark {
   color-scheme: dark;
-  --bg: #151421;
-  --surface: #1e1d2d;
-  --soft: #232237;
-  --text: #f4f2ff;
-  --muted: #b1adc8;
-  --faint: #a7a1bd;
-  --line: #34324a;
-  --brand: #a790ff;
-  --brand-hover: #b5a2ff;
-  --brand-soft: #312650;
-  --shadow: 0 2px 4px #0002;
-  --sidebar: hsl(240 5.9% 10%);
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(224.3 76.3% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 3.7% 15.9%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+  --bg: #151816;
+  --surface: #1a1e1b;
+  --soft: #232825;
+  --text: #edf0ee;
+  --muted: #a9b1ac;
+  --faint: #929a95;
+  --line: #323834;
+  --brand: #7cc4a0;
+  --brand-hover: #95d3b4;
+  --brand-soft: #20382c;
+  --brand-text: #10211a;
+  --warn: #e8a45a;
+  --warn-soft: #3a2a18;
+  --shadow: none;
 }
 * {
   box-sizing: border-box;
@@ -91,17 +81,17 @@ h2,
 h3,
 .brand,
 .metric strong {
-  font-family: "Manrope Variable", Arial, sans-serif;
+  font-family: "Inter Variable", Arial, sans-serif;
 }
 h1 {
   font-size: clamp(27px, 3vw, 34px);
   line-height: 1.2;
-  font-weight: 820;
-  letter-spacing: -0.043em;
+  font-weight: 620;
+  letter-spacing: -0.02em;
 }
 h2 {
   font-size: 18px;
-  font-weight: 820;
+  font-weight: 620;
   letter-spacing: -0.026em;
   line-height: 1.3;
 }
@@ -145,12 +135,12 @@ svg {
     border-color 0.15s;
 }
 .primary {
-  background: #6946dc;
-  color: white;
-  box-shadow: 0 2px 3px #4722a029;
+  background: var(--brand);
+  color: var(--brand-text);
+  box-shadow: none;
 }
 .primary:hover {
-  background: #5835cc;
+  background: var(--brand-hover);
 }
 .outline {
   background: var(--surface);
@@ -204,10 +194,10 @@ svg {
   width: 34px;
   display: grid;
   place-items: center;
-  color: white;
-  background: linear-gradient(145deg, #8260f6, #6239d6);
+  color: var(--brand-text);
+  background: var(--brand);
   border-radius: 10px;
-  box-shadow: 0 3px 7px #6b45db30;
+  box-shadow: none;
 }
 .brand-accent {
   color: var(--brand);
@@ -405,7 +395,7 @@ kbd {
   height: 7px;
   border: 1px solid var(--surface);
   border-radius: 100%;
-  background: #7650e9;
+  background: var(--warn);
   top: 7px;
   right: 8px;
 }
@@ -1298,7 +1288,7 @@ td strong {
   --color-background: var(--surface);
   --color-foreground: var(--text);
   --color-primary: var(--brand);
-  --color-primary-foreground: #ffffff;
+  --color-primary-foreground: var(--brand-text);
   --color-accent: var(--brand-soft);
   --color-accent-foreground: var(--brand);
   --color-border: var(--line);
@@ -1314,7 +1304,7 @@ td strong {
 }
 
 [data-slot="button"][data-variant="default"] {
-  background: #6946dc;
+  background: var(--brand);
   color: #fff;
   font-weight: 650;
 }
@@ -1464,14 +1454,14 @@ td strong {
   min-width: 20px;
   min-height: 20px;
   border: 3px solid var(--surface);
-  box-shadow: 0 0 0 2px #7251e9;
+  box-shadow: 0 0 0 2px var(--brand);
   z-index: 5;
   cursor: crosshair;
   touch-action: none;
 }
 .graph-step .react-flow__handle.source {
   right: -10px;
-  background: #7251e9;
+  background: var(--brand);
 }
 .graph-step .react-flow__handle.target {
   left: -10px;
@@ -1480,7 +1470,7 @@ td strong {
 }
 .graph-step .react-flow__handle:hover,
 .graph-step .react-flow__handle.connecting {
-  box-shadow: 0 0 0 5px #7251e944;
+  box-shadow: 0 0 0 5px var(--brand-soft);
 }
 .graph-step .react-flow__handle.valid {
   background: #16865e;
@@ -1570,7 +1560,7 @@ td strong {
 }
 
 .graph-step.endpoint-start {
-  border-color: #7251e9;
+  border-color: var(--brand);
 }
 .graph-step.endpoint-end {
   border-color: #16865e;
@@ -1889,4 +1879,88 @@ td strong {
 .comparison-report .inline-actions { flex-wrap: wrap; }
 @media print {
   .comparison-report { --text:#111; --muted:#444; --surface:#fff; --soft:#f4f4f4; --line:#ddd; }
+}
+/* Accounts and public page */
+.auth-page {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 72px 20px;
+  display: grid;
+  gap: 28px;
+}
+.auth-panel {
+  display: grid;
+  gap: 14px;
+}
+.auth-panel a,
+.auth-page > a:not(.auth-brand),
+.text-link {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth-footer {
+  display: grid;
+  gap: 8px;
+}
+.landing {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 28px 20px 80px;
+}
+.landing section {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  max-width: 34em;
+  padding-top: 96px;
+}
+.landing h1,
+.project-header h1 {
+  font-family: "Source Serif 4 Variable", Georgia, serif;
+  font-weight: 560;
+}
+
+/* Project workspace */
+.shell-main {
+  min-width: 0;
+}
+.profile {
+  display: flex;
+  align-items: center;
+}
+.top-actions {
+  margin-left: auto;
+}
+.save-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.settings-form {
+  max-width: 440px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+td {
+  font-variant-numeric: tabular-nums;
+}
+.tabs {
+  overflow-x: auto;
+}
+.tab {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+td p {
+  white-space: normal;
+  min-width: 220px;
+  max-width: 52ch;
 }

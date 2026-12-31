@@ -8,26 +8,26 @@ import {
   Position,
   MarkerType,
   applyNodeChanges,
-  applyEdgeChanges,
   type Node,
   type Edge,
   type NodeProps,
   type ReactFlowInstance,
 } from "@xyflow/react";
 import { connectNodes, layoutGraph } from "@/lib/graph";
-import { ArrowLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   labelFor,
   uid,
   type Graph,
   type NodeKind,
-  type Project,
   type Resource,
 } from "@/lib/model";
-import { useRepository } from "@/lib/repository";
+import { useAutosave } from "@/hooks/use-autosave";
+import { saveProjectAction } from "@/lib/actions";
+import type { StoredProject } from "@/lib/data/projects";
 import { Button } from "./ui/button";
-import { TaskGuide } from "./task-guide";
-import { Field, PageTitle } from "./patterns";
+import { SaveStatus } from "./save-status";
+import { Field } from "./patterns";
 function StepNode({ data, isConnectable }: NodeProps) {
   const startsFlow = data.kind === "arrival" || data.kind === "trigger";
   const endsFlow = data.kind === "exit";
@@ -91,11 +91,13 @@ export function GraphEditor({
   graph,
   onChange,
   automation = false,
+  readOnly = false,
   resources = [],
 }: {
   graph: Graph;
   onChange: (g: Graph) => void;
   automation?: boolean;
+  readOnly?: boolean;
   resources?: Resource[];
 }) {
   const [selected, setSelected] = useState<string>();
@@ -164,10 +166,10 @@ export function GraphEditor({
         ? "weight " + c.weight
         : undefined,
     type: "smoothstep",
-    style: { stroke: "#7251e9", strokeWidth: 3 },
+    style: { stroke: "var(--brand)", strokeWidth: 3 },
     markerEnd: {
       type: MarkerType.ArrowClosed,
-      color: "#7251e9",
+      color: "var(--brand)",
       width: 18,
       height: 18,
     },
@@ -189,6 +191,7 @@ export function GraphEditor({
     : ["arrival", "queue", "activity", "decision", "exit"];
   return (
     <>
+      {!readOnly && (<>
       <div className="panel-head">
         <div className="inline-actions">
           <select
@@ -230,7 +233,7 @@ export function GraphEditor({
             Auto layout
           </Button>
         </div>
-        <span className="muted">Connect purple OUT to green IN</span>
+        <span className="muted">Connect OUT to IN</span>
       </div>
       <form
         className="connection-builder"
@@ -279,8 +282,8 @@ export function GraphEditor({
         <Button type="submit">Add connection</Button>
         <p className="connection-instructions">
           Drag between the large ports, click OUT then IN, or use this form.
-          Arrival starts at its purple OUT port. Exit finishes at its green IN
-          port. Arrowheads show the direction. Changes save automatically.
+          Arrival starts at its OUT port. Exit finishes at its IN
+          port. Arrowheads show the direction. 
         </p>
         {connectionMessage && (
           <p role="status" className="connection-feedback">
@@ -288,6 +291,7 @@ export function GraphEditor({
           </p>
         )}
       </form>
+      </>)}
       <div className="graph-shell">
         <div className="graph-canvas" ref={canvasElement}>
           <ReactFlow
@@ -300,10 +304,12 @@ export function GraphEditor({
             fitView
             fitViewOptions={{ padding: 0.2, maxZoom: automation ? 1 : 1.4 }}
             minZoom={0.2}
-            nodesConnectable
-            connectOnClick
+            nodesDraggable={!readOnly}
+            nodesConnectable={!readOnly}
+            deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
+            connectOnClick={!readOnly}
             connectionRadius={35}
-            connectionLineStyle={{ stroke: "#7251e9", strokeWidth: 3 }}
+            connectionLineStyle={{ stroke: "var(--brand)", strokeWidth: 3 }}
             isValidConnection={(connection) => {
               const source = graph.steps.find(
                 (step) => step.id === connection.source,
@@ -327,14 +333,14 @@ export function GraphEditor({
             onConnectStart={(_, connection) =>
               setConnectionMessage(
                 connection.handleType === "source"
-                  ? "Now choose a green IN port. Arrival sends work from OUT; Exit receives work at IN."
-                  : "Now choose a purple OUT port on the previous node. Exit receives the route at IN.",
+                  ? "Now choose a IN port. Arrival sends work from OUT; Exit receives work at IN."
+                  : "Now choose a OUT port on the previous node. Exit receives the route at IN.",
               )
             }
             onConnectEnd={(_, connection) => {
               if (!connection.isValid)
                 setConnectionMessage(
-                  "Connection not added. Connect purple OUT to green IN. Start from Arrival OUT and finish at Exit IN. If the route is already in the Connections list, it is already connected.",
+                  "Connection not added. Connect OUT to IN. Start from Arrival OUT and finish at Exit IN. If the route is already in the Connections list, it is already connected.",
                 );
             }}
             onNodeClick={(_, n) => setSelected(n.id)}
@@ -359,16 +365,20 @@ export function GraphEditor({
                 ),
               });
             }}
-            onEdgesChange={(changes) =>
-              onChange({
-                ...graph,
-                connections: applyEdgeChanges(changes, edges).map((e) => ({
-                  ...e,
-                  branch: graph.connections.find((c) => c.id === e.id)?.branch,
-                  weight: graph.connections.find((c) => c.id === e.id)?.weight,
-                })),
-              })
-            }
+            onEdgesChange={(changes) => {
+              const removed = new Set(
+                changes.flatMap((change) =>
+                  change.type === "remove" ? [change.id] : [],
+                ),
+              );
+              if (removed.size)
+                onChange({
+                  ...graph,
+                  connections: graph.connections.filter(
+                    (connection) => !removed.has(connection.id),
+                  ),
+                });
+            }}
             onConnect={(connection) =>
               connect(connection.source, connection.target)
             }
@@ -379,19 +389,19 @@ export function GraphEditor({
         </div>
         <aside className="graph-inspector">
           {step ? (
-            <div className="form">
-              <h3>Node properties</h3>
+            <fieldset className="form" disabled={readOnly}>
+              <legend>Node properties</legend>
               {(step.kind === "arrival" || step.kind === "trigger") && (
                 <p className="endpoint-help">
-                  This is the start of the flow. Connect its purple OUT port to
-                  the next node’s green IN port, or choose this node under From
+                  This is the start of the flow. Connect its OUT port to
+                  the next node’s IN port, or choose this node under From
                   node in the connection form.
                 </p>
               )}
               {step.kind === "exit" && (
                 <p className="endpoint-help">
                   This is the end of the process. Connect the previous
-                  activity’s purple OUT port to this node’s green IN port, or
+                  activity’s OUT port to this node’s IN port, or
                   choose this node under To node in the connection form.
                 </p>
               )}
@@ -590,7 +600,7 @@ export function GraphEditor({
               >
                 Delete node
               </Button>
-            </div>
+            </fieldset>
           ) : (
             <p className="muted">
               Select a node to edit its properties. Select an edge and press
@@ -617,6 +627,7 @@ export function GraphEditor({
                 {edge.branch ? " · " + edge.branch.toUpperCase() : ""}
               </span>
               <Button
+                disabled={readOnly}
                 variant="ghost"
                 size="sm"
                 aria-label={
@@ -644,108 +655,74 @@ export function GraphEditor({
   );
 }
 export function ProjectEditor({
-  project,
-  close,
-  notify,
+  project: initial,
+  canEdit,
 }: {
-  project: Project;
-  close: () => void;
-  notify: (s: string) => void;
+  project: StoredProject;
+  canEdit: boolean;
 }) {
-  const save = useRepository((s) => s.save);
-  const [tab, setTab] = useState("process");
-  function update(p: Project) {
-    save("projects", { ...p, updated: new Date().toISOString() });
-  }
+  const [tab, setTab] = useState<"process" | "resources">("process");
+  const {
+    value: project,
+    change: update,
+    status,
+    error,
+  } = useAutosave(
+    {
+      name: initial.name,
+      description: initial.description,
+      graph: initial.graph,
+      resources: initial.resources,
+    },
+    initial.version,
+    (next, version) => saveProjectAction({ id: initial.id, version, ...next }),
+  );
   return (
     <>
-      <PageTitle title={project.name} description={project.description}>
-        <Button variant="outline" onClick={close}>
-          <ArrowLeft size={15} />
-          All projects
-        </Button>
-        <Button
-          onClick={() => {
-            update({ ...project, status: "Active" });
-            notify("Project saved and activated.");
-          }}
-        >
-          Save project
-        </Button>
-      </PageTitle>
-      <TaskGuide
-        title="How to build a process that can run"
-        introduction="Each arriving entity follows the connected nodes until it reaches an exit. Activities take time and can compete for people, equipment, or inventory."
-        steps={[
-          {
-            title: "Arrange and connect the process",
-            text: "Drag a node to move it. To connect nodes, drag from the purple OUT port on the right of the first node to the green IN port on the left of the next. You can also click OUT then IN, or choose From node and To node above the canvas and click Add connection. Use Add node to extend the process and Auto layout to arrange it. Every reachable path needs an exit.",
-          },
-          {
-            title: "Configure each activity",
-            text: "Click an activity to open Node properties. Set Processing time in minutes to the average time for one entity, then choose an Assigned resource. Unlimited capacity allows entities to process without a staffing or machine limit. Actual processing times vary by up to 20% around the configured time.",
-          },
-          {
-            title: "Set resource capacity and cost",
-            text: "Open Resources. People and Equipment capacities are the number that can work at the same time. Hourly cost applies per busy resource. For Inventory, set Initial stock and Cost per unit, then return to the activity and choose Consumed inventory and Units consumed per entity.",
-          },
-          {
-            title: "Set routing and use the canvas controls",
-            text: "Outgoing route weights set relative chances. Weights 3 and 1 send about 75% and 25% of entities down those routes. Weight 0 disables a route. Use + and − to zoom and Fit View to see the whole graph. Editing stays enabled. Select an edge and press Delete to remove it.",
-          },
-          {
-            title: "Save and test the process",
-            text: "Click Save project, then open Simulations and run this project. Start with the default settings. A queue or low throughput can indicate that an activity needs more capacity or a shorter processing time.",
-          },
-        ]}
-        example={
-          <p>
-            For a warehouse, keep Order received → Waiting queue → Pick items →
-            Pack &amp; label → Order shipped. Assign the fulfillment team to
-            Pick items. With 2 people and an 8-minute average task, orders can
-            wait when they arrive every 3 minutes.
-          </p>
-        }
-        troubleshooting="If a run reports a disconnected route, connect the named node to the next step and check that a path reaches an exit. A route with weight 0 is disabled. Inventory does not replenish during a run, so stock depletion leaves new entities waiting. If nodes are outside the view, click Fit View."
-      />
-      <div className="panel project-card section-gap">
-        <Field label="Project name">
+      <fieldset disabled={!canEdit} className="form-row project-details">
+        <legend className="sr-only">Project details</legend>
+        <Field label="Name">
           <input
             value={project.name}
+            maxLength={120}
             onChange={(event) =>
               update({ ...project, name: event.target.value })
             }
           />
         </Field>
-        <Field label="Project description">
-          <textarea
+        <Field label="Description">
+          <input
             value={project.description}
+            maxLength={500}
             onChange={(event) =>
               update({ ...project, description: event.target.value })
             }
           />
         </Field>
-      </div>
-      <div className="tabs">
-        {["process", "resources"].map((t) => (
+      </fieldset>
+      {canEdit && <SaveStatus status={status} error={error} />}
+      <div className="tabs view-switch">
+        {(["process", "resources"] as const).map((t) => (
           <button
+            aria-pressed={tab === t}
             className={"tab " + (tab === t ? "active" : "")}
             key={t}
             onClick={() => setTab(t)}
           >
-            {t === "process" ? "Process model" : "Resources"}
+            {t === "process" ? "Map" : "Resources"}
           </button>
         ))}
       </div>
       <section className="panel project-editor-canvas">
         {tab === "process" ? (
           <GraphEditor
+            readOnly={!canEdit}
             resources={project.resources}
             graph={project.graph}
             onChange={(graph) => update({ ...project, graph })}
           />
         ) : (
-          <div className="panel-body form">
+          <fieldset disabled={!canEdit} className="panel-body form">
             <div className="panel-head">
               <h2>Resource capacity & costs</h2>
               <Button
@@ -919,7 +896,7 @@ export function ProjectEditor({
                 </div>
               </div>
             ))}
-          </div>
+          </fieldset>
         )}
       </section>
     </>

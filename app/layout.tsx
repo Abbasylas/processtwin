@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
+import { Toaster } from "sonner";
 import "@fontsource-variable/inter";
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/source-serif-4";
 import "@xyflow/react/dist/style.css";
 import "./globals.css";
+
 export const metadata: Metadata = {
-  title: "ProcessTwin — Operations Workspace",
-  description: "Model, simulate, and improve your operations.",
+  title: { default: "ProcessTwin", template: "%s · ProcessTwin" },
+  description:
+    "Draw how your work flows, then test staffing, stock and demand before changing anything.",
 };
 export default function RootLayout({
   children,
@@ -21,6 +24,7 @@ export default function RootLayout({
         </a>
         <ThemeProvider attribute="class" defaultTheme="light">
           {children}
+          <Toaster position="bottom-right" />
         </ThemeProvider>
       </body>
     </html>

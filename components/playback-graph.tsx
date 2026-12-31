@@ -29,9 +29,9 @@ export function PlaybackGraph({
         background: "var(--surface)",
         color: "var(--text)",
         borderColor: state?.waiting
-          ? "#dc8c37"
+          ? "var(--warn)"
           : state?.active
-            ? "#7251e9"
+            ? "var(--brand)"
             : "var(--line)",
         width: 175,
       },

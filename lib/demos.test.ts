@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { createDecisionDemos } from "./demos";
-import { replaceOldDemos } from "./demo-migration";
+import { createExamples } from "./examples";
 import { applyScenario } from "./scenario-model";
 import { simulate } from "./simulation";
-import { defaultConfig, projectTemplate, type Project } from "./model";
+import { defaultConfig } from "./model";
 
 const demos = createDecisionDemos();
 const run = (id: string) => demos.runs.find((item) => item.id === id + "-run")!;
@@ -40,54 +40,28 @@ describe("decision demos", () => {
       expect(result.cost).toBe(run(scenario.id).cost);
     }
   });
-  it("removes the old demos and dependent records while retaining custom projects", () => {
-    const custom: Project = {
-      id: "custom",
-      name: "My operation",
-      industry: "Retail",
-      description: "",
-      status: "Draft",
-      color: "mint",
-      updated: "",
-      ...projectTemplate("Retail"),
-    };
-    const old = { ...custom, id: "warehouse", name: "Warehouse Fulfillment" };
-    const migrated = replaceOldDemos(
-      {
-        projects: [old, custom],
-        runs: [{ ...demos.runs[0], id: "legacy-run", projectId: "warehouse" }],
-        reports: [
-          {
-            id: "legacy-report",
-            runId: "legacy-run",
-            name: "Old",
-            created: "",
-          },
-        ],
-        automations: [
-          { ...demos.automations[0], id: "wait-alert", projectId: "warehouse" },
-        ],
-        executions: [
-          {
-            id: "old-execution",
-            automationId: "wait-alert",
-            name: "Old",
-            created: "",
-            status: "Completed",
-            logs: [],
-          },
-        ],
-      },
-      demos,
+  it("gives each workspace its own ids and keeps every link intact", () => {
+    const [first, second] = [createExamples(), createExamples()];
+    const ids = [first, second].flatMap((set) =>
+      [set.projects, set.scenarios, set.runs, set.automations]
+        .flat()
+        .map((item) => item.id),
     );
-    expect(migrated.projects?.map((project) => project.id)).toEqual([
-      ...demos.projects.map((project) => project.id),
-      "custom",
-    ]);
-    expect(migrated.runs?.some((item) => item.id === "legacy-run")).toBe(false);
-    expect(migrated.reports?.some((item) => item.id === "legacy-report")).toBe(
-      false,
-    );
-    expect(migrated.executions).toEqual([]);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.some((id) => id.startsWith("demo-"))).toBe(false);
+    const projects = new Set(first.projects.map((item) => item.id));
+    const runs = new Set(first.runs.map((item) => item.id));
+    const scenarios = new Set(first.scenarios.map((item) => item.id));
+    for (const item of [
+      ...first.scenarios,
+      ...first.runs,
+      ...first.automations,
+    ])
+      expect(projects).toContain(item.projectId);
+    for (const item of first.scenarios) expect(runs).toContain(item.runId);
+    for (const { demo } of first.projects) {
+      expect(scenarios).toContain(demo?.baselineScenarioId);
+      expect(scenarios).toContain(demo?.alternativeScenarioId);
+    }
   });
 });

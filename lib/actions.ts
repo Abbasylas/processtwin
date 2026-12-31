@@ -30,7 +30,6 @@ async function perform<S extends z.ZodType, T>(
   schema: S,
   input: unknown,
   work: (context: WorkspaceContext, value: z.infer<S>) => Promise<T>,
-  { redraw = true } = {},
 ): Promise<ActionResult<T>> {
   const { context } = await requireWorkspace();
   const parsed = schema.safeParse(input);
@@ -41,7 +40,7 @@ async function perform<S extends z.ZodType, T>(
     };
   try {
     const data = await work(context, parsed.data);
-    if (redraw) revalidatePath("/", "layout");
+    revalidatePath("/", "layout");
     return { ok: true, data };
   } catch (error) {
     if (error instanceof UserError) return { ok: false, error: error.message };
@@ -53,13 +52,10 @@ async function perform<S extends z.ZodType, T>(
 export async function createProjectAction(input: z.infer<typeof newProject>) {
   return perform(newProject, input, projects.createProject);
 }
-/** Autosave: the editor already shows the new state, so nothing is redrawn. */
 export async function saveProjectAction(
   input: ProjectChanges,
 ) {
-  return perform(projectChanges, input, projects.saveProject, {
-    redraw: false,
-  });
+  return perform(projectChanges, input, projects.saveProject);
 }
 export async function duplicateProjectAction(id: string) {
   return perform(reference, id, projects.duplicateProject);
@@ -109,9 +105,7 @@ export async function createAutomationAction(projectId: string) {
 export async function saveAutomationAction(
   input: AutomationChanges,
 ) {
-  return perform(automationChanges, input, automations.saveAutomation, {
-    redraw: false,
-  });
+  return perform(automationChanges, input, automations.saveAutomation);
 }
 export async function setAutomationEnabledAction(
   input: z.infer<typeof automationSwitch>,

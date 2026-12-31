@@ -1,0 +1,269 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Play, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { useAction } from "@/hooks/use-action";
+import { flushPendingSaves, useAutosave } from "@/hooks/use-autosave";
+import {
+  compareScenariosAction,
+  createScenarioAction,
+  deleteScenarioAction,
+  saveScenarioAction,
+} from "@/lib/actions";
+import type { RunSummary } from "@/lib/data/runs";
+import { money } from "@/lib/format";
+import { defaultConfig, type Resource, type Scenario } from "@/lib/model";
+import { Dialog, Empty, Field } from "./patterns";
+import { SaveStatus } from "./save-status";
+import { Button } from "./ui/button";
+
+export function ScenarioBoard({
+  project,
+  scenarios,
+  runs,
+  canEdit,
+}: {
+  project: {
+    id: string;
+    resources: Resource[];
+    question?: string;
+  };
+  scenarios: Scenario[];
+  runs: RunSummary[];
+  canEdit: boolean;
+}) {
+  const router = useRouter();
+  const { busy, run } = useAction();
+  const [creating, setCreating] = useState(false);
+  async function compare() {
+    if (!(await flushPendingSaves())) {
+      toast.error("Fix the scenario that could not be saved, then compare.");
+      return;
+    }
+    await run(
+      () => compareScenariosAction(project.id),
+      (id) => router.push("/projects/" + project.id + "/reports/" + id),
+    );
+  }
+  return (
+    <>
+      <div className="panel-head">
+        <div>
+          <h2>{project.question ?? "What could you change?"}</h2>
+          <p className="muted">
+            Every option runs for {defaultConfig.minutes} minutes with the same
+            random seed, so the differences come from your changes.
+          </p>
+        </div>
+        {canEdit && (
+          <div className="inline-actions">
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setCreating(true)}
+            >
+              <Plus size={15} />
+              Add option
+            </Button>
+            <Button
+              disabled={busy || !scenarios.length}
+              onClick={() => void compare()}
+            >
+              <Play size={15} />
+              {busy ? "Working…" : "Compare options"}
+            </Button>
+          </div>
+        )}
+      </div>
+      <fieldset disabled={!canEdit} className="grid-cards scenario-fields">
+        <legend className="sr-only">Options</legend>
+        {scenarios.map((scenario) => (
+          <ScenarioCard
+            key={scenario.id}
+            scenario={scenario}
+            resources={project.resources}
+            remove={
+              canEdit
+                ? () => void run(() => deleteScenarioAction(scenario.id))
+                : undefined
+            }
+          />
+        ))}
+      </fieldset>
+      {scenarios.length ? (
+        <div className="table-scroll section-gap">
+          <table>
+            <caption className="sr-only">Latest result of each option</caption>
+            <thead>
+              <tr>
+                <th>Option</th>
+                <th>Completed</th>
+                <th>Average wait</th>
+                <th>Time in use</th>
+                <th>Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scenarios.map((scenario) => {
+                const result = runs.find((item) => item.id === scenario.runId);
+                return (
+                  <tr key={scenario.id}>
+                    <td>{scenario.name}</td>
+                    {result ? (
+                      <>
+                        <td>{result.completed}</td>
+                        <td>{result.averageWait.toFixed(1)} min</td>
+                        <td>{(result.utilization * 100).toFixed(1)}%</td>
+                        <td>{money(result.cost)}</td>
+                      </>
+                    ) : (
+                      <td colSpan={4} className="muted">
+                        Not compared since the last change
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <Empty
+          title="No options yet"
+          text="Add one, such as an extra person on the busiest step, then compare it with today."
+        />
+      )}
+      {creating && (
+        <Dialog title="Add an option" close={() => setCreating(false)}>
+          <form
+            className="form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const values = new FormData(event.currentTarget);
+              void run(
+                () =>
+                  createScenarioAction({
+                    projectId: project.id,
+                    name: String(values.get("name")),
+                  }),
+                () => setCreating(false),
+              );
+            }}
+          >
+            <Field label="Name">
+              <input
+                name="name"
+                required
+                minLength={2}
+                maxLength={120}
+                placeholder="Two people on the desk"
+              />
+            </Field>
+            <Button disabled={busy}>Add option</Button>
+          </form>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+function ScenarioCard({
+  scenario,
+  resources,
+  remove,
+}: {
+  scenario: Scenario;
+  resources: Resource[];
+  remove?: () => void;
+}) {
+  const { value, change, status, error } = useAutosave(
+    {
+      name: scenario.name,
+      interval: scenario.interval,
+      capacity: scenario.capacity,
+      resourceId: scenario.resourceId ?? resources[0]?.id,
+    },
+    0,
+    async (next) => {
+      const result = await saveScenarioAction({ id: scenario.id, ...next });
+      return result.ok ? { ok: true, data: 0 } : result;
+    },
+  );
+  const resource = resources.find((item) => item.id === value.resourceId);
+  return (
+    <article className="panel project-card">
+      <Field label="Name">
+        <input
+          value={value.name}
+          maxLength={120}
+          onChange={(event) => change({ ...value, name: event.target.value })}
+        />
+      </Field>
+      <Field label="Change">
+        <select
+          value={value.resourceId ?? ""}
+          onChange={(event) =>
+            change({
+              ...value,
+              resourceId: event.target.value,
+              capacity:
+                resources.find((item) => item.id === event.target.value)
+                  ?.capacity ?? 1,
+            })
+          }
+        >
+          {resources.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field
+        label={
+          (resource?.kind === "Inventory" ? "Starting stock" : "How many") +
+          (resource ? " (now " + resource.capacity + ")" : "")
+        }
+      >
+        <input
+          type="number"
+          min={resource?.kind === "Inventory" ? 0 : 1}
+          step={1}
+          value={value.capacity}
+          onChange={(event) =>
+            change({
+              ...value,
+              capacity: Math.max(
+                resource?.kind === "Inventory" ? 0 : 1,
+                Math.round(Number(event.target.value)),
+              ),
+            })
+          }
+        />
+      </Field>
+      <Field label="Minutes between arrivals">
+        <input
+          type="number"
+          min={0.25}
+          step={0.25}
+          value={value.interval}
+          onChange={(event) =>
+            change({
+              ...value,
+              interval: Math.max(0.25, Number(event.target.value)),
+            })
+          }
+        />
+      </Field>
+      {remove && (
+        <div className="card-footer">
+          <SaveStatus status={status} error={error} />
+          <Button variant="ghost" size="sm" onClick={remove}>
+            Remove
+          </Button>
+        </div>
+      )}
+    </article>
+  );
+}
